@@ -143,7 +143,8 @@ return function(env)
                     cmd.status="dispatched";deliver=cmd;break
                 end
             end
-            return 200,{epoch=epoch,layoutSchema=state.layoutSchema,layoutCommit=state.layoutCommit,command=deliver or json.null,phoneFresh=socket.gettime()-phone_at<6,statusBarHidden=native and native.capabilities().statusBarHidden==true or false}
+            local ncaps=native and native.capabilities() or {}
+            return 200,{epoch=epoch,layoutSchema=state.layoutSchema,layoutCommit=state.layoutCommit,command=deliver or json.null,phoneFresh=socket.gettime()-phone_at<6,statusBarHidden=ncaps.statusBarHidden==true,statusBarError=ncaps.statusBarError or json.null}
         end
         if path=="/api/reading/chrome" and method=="POST" then
             if req.epoch~=epoch then return 409,{error="Refresh control session"} end

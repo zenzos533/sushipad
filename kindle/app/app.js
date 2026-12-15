@@ -1,5 +1,5 @@
 // SushiPad OS — Full-Screen Permanent OS (1236x1648 / 1648x1236) over Local HTTP
-var KP_VERSION = "20261215_1210";
+var KP_VERSION = "20261215_1610_xwin";
 var uiErrors = [];
 window.onerror = function (message, source, line) {
   uiErrors.push({ message: String(message), source: String(source || ""), line: line || 0 });
@@ -2489,15 +2489,23 @@ function phoneLayoutToast() {
     };
   }
 
-  function syncNativeReadingChrome(actualFull) {
+  var chromeNoticeShown = false;
+  function syncNativeReadingChrome(actualFull, reason) {
     if (!ctrlEpoch || chromeInFlight || Date.now() < chromeRetryAt ||
         typeof actualFull !== "boolean") return;
     var wantFull = !readerShowsSystemBar();
     if (wantFull === actualFull) return;
     chromeInFlight = true;
     chromeRetryAt = Date.now() + 1000;
-    xhrJSON("POST", API_BASE + "/api/reading/chrome", { epoch: ctrlEpoch, full: wantFull }, function () {
+    xhrJSON("POST", API_BASE + "/api/reading/chrome", { epoch: ctrlEpoch, full: wantFull }, function (err, res) {
       chromeInFlight = false;
+      if (!err && res && res.ok === true) return;
+      // The Kindle refused: back off instead of retrying every second, and say so once.
+      chromeRetryAt = Date.now() + 30000;
+      if (wantFull && !chromeNoticeShown && window.kpToast) {
+        chromeNoticeShown = true;
+        window.kpToast("Kindle kept its top bar. Full screen hides SushiPad's controls only.", false, 4000);
+      }
     });
   }
   window.kpSyncReadingChrome = syncNativeReadingChrome;
@@ -2507,6 +2515,8 @@ function phoneLayoutToast() {
     window.setView = function (v) {
       if (v !== "reader") { readerSetStatusPeek(false); if(autoState!=="off") stopAutoScroll("off"); }
       if (v === "reader") {
+        chromeNoticeShown = false;
+        chromeRetryAt = 0;
         readingSession = "rs-" + Date.now() + "-" + Math.floor(Math.random() * 100000);
         recordSpot("Opened");
       }
@@ -2664,7 +2674,7 @@ function phoneLayoutToast() {
     xhrJSON("POST", API_BASE + "/api/control/native", payload, function (err, res) {
       if (err || !res) { scheduleNext(2000); return; }
       if (res.error) { ctrlEpoch = null; scheduleNext(1000); return; }
-      syncNativeReadingChrome(res.statusBarHidden);
+      syncNativeReadingChrome(res.statusBarHidden, res.statusBarError);
       var immediateFollowup = false;
       if (res.layoutCommit && res.layoutCommit.revision && res.layoutCommit.revision !== lastAppliedRev) {
         lastAppliedRev = res.layoutCommit.revision;
