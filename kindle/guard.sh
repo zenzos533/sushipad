@@ -1,8 +1,10 @@
 #!/bin/sh
 # SushiPad guard: keeps SushiPad as the Kindle's default app.
-#  - After USB drive mode ends (the user storage comes back), relaunch SushiPad.
-#  - If the SushiPad daemon has died while storage is available, relaunch SushiPad.
+#  - After USB drive mode ends (the user storage has been back for 10 s), bring SushiPad back:
+#    re-front it if its daemon survived, otherwise relaunch it.
 #  - Right after boot, bring SushiPad to the front again in case the stock Home covered it.
+# It never relaunches just because the daemon is gone: entering USB drive mode kills the
+# daemon a moment before the storage disappears, and relaunching then blocks USB mode.
 # Runs from RAM with cwd / so it never holds /mnt/us open (USB drive mode needs it free).
 # Remove /mnt/us/kindlepad/autostart.enabled to stop all of this.
 cd / || exit 1
@@ -67,9 +69,15 @@ while true; do
     fi
     if [ "$storage_was_ok" = 0 ]; then
         storage_was_ok=1
-        sleep 2
-        relaunch "user storage is back after USB"
-    elif ! daemon_ok; then
-        relaunch "daemon not running"
+        # Debounce: act only once the storage has stayed mounted for 10 s.
+        sleep 10
+        storage_ok || { storage_was_ok=0; continue; }
+        if daemon_ok; then
+            log "user storage is back after USB; daemon alive, re-fronting SushiPad"
+            save_log
+            lipc-set-prop com.lab126.appmgrd start "$APP" >/dev/null 2>&1
+        else
+            relaunch "user storage is back after USB; daemon gone"
+        fi
     fi
 done
