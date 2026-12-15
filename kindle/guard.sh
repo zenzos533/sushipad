@@ -1,44 +1,54 @@
 #!/bin/sh
 # SushiPad guard: keeps SushiPad as the Kindle's default app.
-#  - After USB drive mode ends (the user storage has been back for 10 s), bring SushiPad back:
-#    re-front it if its daemon survived, otherwise relaunch it.
+#  - After USB drive mode ends (the user storage has been back for 10 s): if the SushiPad
+#    daemon is gone, restart only the daemon, then bring SushiPad to the front.
 #  - Right after boot, bring SushiPad to the front again in case the stock Home covered it.
-# It never relaunches just because the daemon is gone: entering USB drive mode kills the
-# daemon a moment before the storage disappears, and relaunching then blocks USB mode.
+# It never runs the full launcher: that force-closes every Mesquite window, which kills the
+# Kindle's own reopen of SushiPad after USB ("The selected application could not be started").
+# It never reacts to a missing daemon while USB is connecting: entering USB drive mode kills
+# the daemon a moment before the storage disappears.
 # Runs from RAM with cwd / so it never holds /mnt/us open (USB drive mode needs it free).
 # Remove /mnt/us/kindlepad/autostart.enabled to stop all of this.
 cd / || exit 1
 APP="app://com.sushionaroll.kindlepad"
-FLAG=/mnt/us/kindlepad/autostart.enabled
+BASE=/mnt/us/kindlepad
+FLAG=$BASE/autostart.enabled
 LAUNCHER=/mnt/us/documents/Apps/SushiPad.sh
+RUNTIME=/var/tmp/kp_runtime
 LOG=/var/tmp/kp_guard.log
-TRIES=/var/tmp/kp_guard_relaunches
-MAX_TRIES=3          # relaunches allowed per window, so a broken build cannot loop forever
+TRIES=/var/tmp/kp_guard_restarts
+MAX_TRIES=3          # daemon restarts allowed per window, so a broken build cannot loop forever
 WINDOW=600           # seconds
 
 log() { echo "$(date '+%Y-%m-%d %H:%M:%S') $*" >> "$LOG"; }
 storage_ok() { [ -f "$LAUNCHER" ]; }
 daemon_ok() { pgrep -f "/var/tmp/kp_daemon.lua" >/dev/null 2>&1; }
+daemon_answers() { curl -s --max-time 1 http://127.0.0.1:47840/api/ping 2>/dev/null | grep -q '"ok":true'; }
 launcher_running() { pgrep -f "Apps/SushiPad.sh" >/dev/null 2>&1; }
-save_log() { cp -f "$LOG" /mnt/us/kindlepad/diag_guard.log 2>/dev/null; cp -f /var/tmp/kp_boot.log /mnt/us/kindlepad/diag_boot.log 2>/dev/null; }
+save_log() { cp -f "$LOG" "$BASE/diag_guard.log" 2>/dev/null; cp -f /var/tmp/kp_boot.log "$BASE/diag_boot.log" 2>/dev/null; }
+front() { lipc-set-prop com.lab126.appmgrd start "$APP" >/dev/null 2>&1; }
 
-relaunch() {
+# Same daemon start as the launcher's step 4, without touching Mesquite or anything else.
+start_daemon() {
     now=$(date +%s)
     recent=0
-    if [ -f "$TRIES" ]; then
-        recent=$(awk -v cut=$((now - WINDOW)) '$1 > cut' "$TRIES" | wc -l)
-    fi
+    [ -f "$TRIES" ] && recent=$(awk -v cut=$((now - WINDOW)) '$1 > cut' "$TRIES" | wc -l)
     if [ "$recent" -ge "$MAX_TRIES" ]; then
-        log "relaunch skipped ($1): $recent relaunches in the last ${WINDOW}s"
-        save_log
+        log "daemon restart skipped: $recent restarts in the last ${WINDOW}s"
         return 1
     fi
     echo "$now" >> "$TRIES"
-    log "relaunching SushiPad: $1"
-    save_log
-    # The launcher replaces this guard with a fresh one.
-    nohup sh "$LAUNCHER" >/var/tmp/kp_guard_launch.log 2>&1 &
-    exit 0
+    cp -f "$BASE/daemon.lua" /var/tmp/kp_daemon.lua || return 1
+    cp -f "$BASE/control.lua" /var/tmp/kp_control.lua 2>/dev/null
+    cp -f "$BASE/native_controls.lua" /var/tmp/kp_native_controls.lua 2>/dev/null
+    LD_LIBRARY_PATH="$RUNTIME/libs" nohup "$RUNTIME/luajit" /var/tmp/kp_daemon.lua >/var/tmp/kp_daemon.log 2>&1 &
+    i=0
+    while [ "$i" -lt 25 ]; do
+        daemon_answers && return 0
+        i=$((i + 1))
+        usleep 200000 2>/dev/null || sleep 1
+    done
+    return 1
 }
 
 UPTIME=$(cut -d. -f1 /proc/uptime 2>/dev/null)
@@ -49,8 +59,8 @@ save_log
 if [ -n "$UPTIME" ] && [ "$UPTIME" -lt 240 ] && [ -f "$FLAG" ]; then
     (
         cd /
-        sleep 25; lipc-set-prop com.lab126.appmgrd start "$APP" >/dev/null 2>&1
-        sleep 30; lipc-set-prop com.lab126.appmgrd start "$APP" >/dev/null 2>&1
+        sleep 25; front
+        sleep 30; front
         echo "$(date '+%Y-%m-%d %H:%M:%S') boot re-front done" >> "$LOG"
     ) &
 fi
@@ -59,7 +69,10 @@ storage_was_ok=1
 while true; do
     sleep 3
     if ! storage_ok; then
-        [ "$storage_was_ok" = 1 ] && log "user storage unavailable (USB drive mode)"
+        if [ "$storage_was_ok" = 1 ]; then
+            daemon_ok && d=alive || d=gone
+            log "user storage unavailable (USB drive mode); daemon $d"
+        fi
         storage_was_ok=0
         continue
     fi
@@ -69,15 +82,18 @@ while true; do
     fi
     if [ "$storage_was_ok" = 0 ]; then
         storage_was_ok=1
-        # Debounce: act only once the storage has stayed mounted for 10 s.
+        # Debounce, and let the Kindle finish its own reopen of the last app first.
         sleep 10
         storage_ok || { storage_was_ok=0; continue; }
         if daemon_ok; then
-            log "user storage is back after USB; daemon alive, re-fronting SushiPad"
-            save_log
-            lipc-set-prop com.lab126.appmgrd start "$APP" >/dev/null 2>&1
+            log "storage back after USB; daemon alive"
+        elif start_daemon; then
+            log "storage back after USB; daemon restarted"
         else
-            relaunch "user storage is back after USB; daemon gone"
+            log "storage back after USB; daemon did not come back (see /var/tmp/kp_daemon.log)"
         fi
+        front
+        log "SushiPad brought to front"
+        save_log
     fi
 done
