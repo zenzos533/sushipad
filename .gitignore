@@ -1,0 +1,11 @@
+*.keystore
+*.jks
+*.idsig
+.env*
+local.properties
+state.json
+folio_data.json
+*.log
+.gradle/
+build/
+.build/

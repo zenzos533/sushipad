@@ -1,0 +1,1565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<title>SushiPad Studio</title>
+<style>
+  :root {
+    --bg: #F2F2F7;
+    --glass: rgba(255, 255, 255, 0.82);
+    --card: #FFFFFF;
+    --ink: #111113;
+    --muted: #6E6E73;
+    --line: rgba(0, 0, 0, 0.08);
+    --accent: #111113;
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at 20% 0%, #FFFFFF 0%, #EFEFF4 55%, #E5E5EA 100%);
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 14px 14px 96px 14px;
+    overflow-x: hidden;
+  }
+  .top-pill {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--glass); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.9); border-radius: 22px;
+    padding: 10px 14px; box-shadow: var(--shadow); margin-bottom: 14px;
+  }
+  .brand { font-size: 16px; font-weight: 700; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #FF9500; display: inline-block; }
+  .dot.ok { background: #34C759; }
+  .dot.err { background: #FF3B30; }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 4px; margin-bottom: 10px; }
+  .chip-row::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto; border: 1px solid var(--line); background: var(--glass);
+    color: var(--ink); border-radius: 999px; padding: 7px 13px;
+    font-size: 12px; font-weight: 600; box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  }
+  .chip.active { background: var(--ink); color: #FFF; border-color: var(--ink); }
+
+  /* Single-Frame Kindle Canvas Preview */
+  .kindle-bezel {
+    background: #1C1C1E; border-radius: 28px; padding: 12px;
+    box-shadow: 0 20px 48px rgba(0,0,0,0.18), inset 0 0 0 1px rgba(255,255,255,0.12);
+    margin: 0 auto 14px auto; transition: all 0.25s ease;
+    max-width: 390px;
+  }
+  .kindle-bezel.land { max-width: 100%; }
+  .kindle-screen {
+    background: #EFEFED; border-radius: 18px; padding: 8px;
+    display: flex; flex-direction: column; gap: 6px;
+    aspect-ratio: 3 / 4; overflow: hidden;
+  }
+  .kindle-bezel.land .kindle-screen { aspect-ratio: 4 / 3; }
+  .k-bar {
+    display: flex; gap: 5px; height: 32px; flex: 0 0 32px;
+  }
+  .k-icon {
+    flex: 1; background: #FFF; border: 1.5px solid #222; border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; color: #111;
+  }
+  .k-icon.sel { background: #111; color: #FFF; }
+  .k-grid {
+    flex: 1; display: grid; gap: 6px; min-height: 0; overflow: hidden;
+  }
+  .k-slot {
+    background: #FFF; border: 1.5px solid #222; border-radius: 13px;
+    padding: 8px; display: flex; flex-direction: column; justify-content: space-between;
+    overflow: hidden; cursor: pointer; position: relative; transition: transform 0.12s ease;
+  }
+  .k-slot:active { transform: scale(0.98); }
+  .k-slot.selected { border: 2.5px solid #007AFF; box-shadow: 0 0 0 3px rgba(0,122,255,0.18); }
+  .k-slot-top { display: flex; justify-content: space-between; align-items: center; font-size: 9px; font-weight: 700; color: #666; text-transform: uppercase; letter-spacing: 0.04em; }
+  .k-slot-main { font-size: 13px; font-weight: 700; color: #111; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; }
+  .k-slot-sub { font-size: 10px; color: #555; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Floating Glass Cards & Sections */
+  .panel {
+    background: var(--glass); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+    border: 1px solid rgba(255,255,255,0.92); border-radius: 24px;
+    padding: 14px; box-shadow: var(--shadow); margin-bottom: 12px;
+  }
+  .panel h3 { font-size: 14px; font-weight: 700; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+  .search-input {
+    width: 100%; border: 1px solid var(--line); background: rgba(255,255,255,0.9);
+    border-radius: 14px; padding: 10px 12px; font-size: 14px; margin-bottom: 10px; outline: none;
+  }
+  .w-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; max-height: 360px; overflow-y: auto; }
+  .w-item {
+    background: #FFF; border: 1px solid var(--line); border-radius: 16px; padding: 10px;
+    display: flex; align-items: center; gap: 9px; cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+  }
+  .w-item.active { border: 2px solid #111; background: #F5F5F7; }
+  .w-ico {
+    width: 34px; height: 34px; border-radius: 10px; background: #F2F2F7;
+    display: flex; align-items: center; justify-content: center; font-size: 17px; flex: 0 0 34px;
+  }
+  .w-meta { min-width: 0; }
+  .w-name { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .w-cat { font-size: 10px; color: var(--muted); }
+
+  /* Art Frame Cycle Grid */
+  .art-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .art-card {
+    background: #FFF; border: 1.5px solid var(--line); border-radius: 16px; padding: 10px;
+    display: flex; align-items: center; justify-content: space-between; cursor: pointer;
+  }
+  .art-card.picked { border-color: #111; background: #111; color: #FFF; }
+  .art-card .sub { font-size: 11px; opacity: 0.7; }
+
+  /* Floating Apple Bottom Dock */
+  .float-dock {
+    position: fixed; left: 14px; right: 14px; bottom: 14px; z-index: 50;
+    background: rgba(255,255,255,0.86); backdrop-filter: blur(26px); -webkit-backdrop-filter: blur(26px);
+    border: 1px solid rgba(255,255,255,0.95); border-radius: 26px;
+    padding: 8px; display: flex; gap: 6px; box-shadow: 0 14px 36px rgba(0,0,0,0.14);
+  }
+  .fd-btn {
+    flex: 1; border: none; background: transparent; border-radius: 18px;
+    padding: 9px 4px; font-size: 11px; font-weight: 700; color: var(--muted);
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+  }
+  .fd-btn.active { background: #111; color: #FFF; }
+  .fd-btn.push { background: #111113; color: #FFF; position: relative; overflow: hidden; }
+  .push-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background: #007AFF; transition: width 0.25s ease; z-index: 0; }
+  .fd-btn.push span { position: relative; z-index: 1; }
+  .row { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .btn {
+    border: 1px solid var(--line); background: #FFF; color: #111;
+    border-radius: 12px; padding: 9px 13px; font-size: 13px; font-weight: 600;
+  }
+  .btn.dark { background: #111; color: #FFF; border-color: #111; }
+  .toast {
+    position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 99;
+    background: rgba(17,17,19,0.92); color: #FFF; padding: 10px 18px; border-radius: 999px;
+    font-size: 13px; font-weight: 600; box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+    display: none; white-space: nowrap;
+  }
+  .hidden { display: none !important; }
+.reading-switch { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 12px; }
+.reading-switch .chip { min-height:44px; white-space:nowrap; }
+.simple-remote { text-align:center; padding:22px 16px; }
+.simple-remote h3 { display:block; margin:8px auto; }
+.simple-status { min-height:1.5em; color:var(--muted); font-size:13px; }
+.simple-main { display:grid; grid-template-columns:1fr 1.2fr 1fr; gap:8px; margin:20px 0 12px; }
+.simple-main .btn, .simple-bookmark { min-height:56px; }
+.simple-remote { max-width:440px; margin:0 auto; padding:24px 20px; }
+.simple-main { grid-template-columns:56px 72px 56px; justify-content:center; align-items:center; gap:14px; margin:24px 0 16px; }
+.simple-main button, .simple-bookmark { display:inline-flex; align-items:center; justify-content:center; padding:0; border-radius:100px; }
+.simple-main .simple-play { width:72px; height:72px; }
+.simple-bookmark { width:56px; }
+.simple-remote svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.simple-play svg { width:27px; height:27px; }
+.simple-remote button:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
+.simple-remote button:disabled { opacity:.44; }
+@media(max-width:350px){.simple-main{gap:10px}}
+@media(max-width:350px){.simple-main{gap:4px}.simple-main .btn{padding-left:4px;padding-right:4px}}
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<div class="top-pill">
+  <div class="brand"><span class="dot" id="conn-dot"></span>SushiPad Studio</div>
+  <div style="display:flex;gap:6px;align-items:center;">
+    <button class="chip" onclick="togglePreviewOrient()" id="orient-chip">3:4</button>
+    <button class="chip" onclick="discoverKindle()">Scan</button>
+  </div>
+</div>
+
+<!-- TAB 1: CANVAS & WIDGETS -->
+<div id="tab-canvas">
+  <div class="chip-row">
+    <button class="chip" id="mode-desk" onclick="applyMode('desk')">💻 Desk Mode</button>
+    <button class="chip" id="mode-bed" onclick="applyMode('bed')">🛏 Bedstand</button>
+    <button class="chip" id="mode-creative" onclick="applyMode('creative')">🎨 Creative</button>
+    <button class="chip" id="mode-walk" onclick="applyMode('walk')">🚶 Walk Mode</button>
+  </div>
+  <div class="chip-row">
+    <button class="chip active" id="pre-bento5" onclick="setPreset('bento5')">5-Card Bento</button>
+    <button class="chip" id="pre-focus4" onclick="setPreset('focus4')">4-Card Focus</button>
+    <button class="chip" id="pre-writer" onclick="setPreset('writer')">4-Card Writer</button>
+    <button class="chip" id="pre-hero3" onclick="setPreset('hero3')">3-Card Hero</button>
+    <button class="chip" id="pre-bedside" onclick="setPreset('bedside')">3-Card Bedside</button>
+    <button class="chip" id="pre-min2" onclick="setPreset('min2')">2-Card Zen</button>
+    <button class="chip" id="pre-poster1" onclick="setPreset('poster1')">1-Card Poster</button>
+  </div>
+  <div class="chip-row">
+    <button class="chip" id="bar-pos-chip" onclick="toggleBarPos()">Icons: Bottom</button>
+    <button class="chip" id="rad-chip" onclick="cycleRadius()">Corners: Apple</button>
+    <button class="chip" id="bdr-chip" onclick="cycleBorder()">Outline: Crisp</button>
+    <button class="chip" id="gap-chip" onclick="cycleGap()">Gap: Balanced</button>
+    <button class="chip" id="thm-chip" onclick="cycleTheme()">Theme: Paper</button>
+  </div>
+
+  <div class="kindle-bezel" id="kindle-bezel">
+    <div class="kindle-screen" id="kindle-screen"></div>
+  </div>
+  <div id="push-status" style="margin:0 12px 10px;padding:8px 12px;border-radius:10px;background:#fff;border:1px solid #e5e5ea;font-size:12px;color:#444;">Ready to push Kindle Home layout (book, folio, calendar, weather, alarm).</div>
+
+  <div class="panel" id="w-config-panel">
+    <h3>
+      <span id="w-cfg-title">Customize Selected Widget</span>
+      <span style="font-size:11px;color:#007AFF;">Per-Widget</span>
+    </h3>
+    <div id="w-cfg-body"></div>
+  </div>
+
+  <div class="panel">
+    <h3>
+      <span id="slot-heading">Assign Widget to Slot 1</span>
+      <span style="font-size:11px;color:var(--muted);">101 Widgets</span>
+    </h3>
+    <input class="search-input" id="w-search" placeholder="Search 101 widgets (Folio, Radio, Studio, India, Phone...)" oninput="renderWidgetPicker()"/>
+    <div class="chip-row" id="cat-row"></div>
+    <div class="w-grid" id="w-grid"></div>
+  </div>
+</div>
+
+<!-- TAB 2: LIVE READING REMOTE (no book text, no screen streaming) -->
+<div id="tab-reading" class="hidden">
+  <div class="reading-switch" aria-label="Reading controls">
+    <div>
+      <button class="chip" id="rd-view-simple" aria-pressed="false" onclick="setReadingView('simple')">Simple</button>
+      <button class="chip active" id="rd-view-full" aria-pressed="true" onclick="setReadingView('full')">Full Controls</button>
+    </div>
+    <button class="chip" onclick="refreshReadingStatus()">Refresh</button>
+  </div>
+  <div id="rd-simple-panel" class="panel simple-remote hidden">
+    <h3 id="rd-simple-title">Reading Remote</h3>
+    <div class="simple-status" id="rd-simple-status" aria-live="polite">Open a book on your Kindle.</div>
+    <div class="simple-main">
+      <button class="btn" id="rd-simple-prev" onclick="sendReadingCmd('prev')" aria-label="Previous page" disabled><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M15 5l-8 7 8 7 M5 5v14"/></svg></button>
+      <button class="btn dark simple-play" id="rd-simple-auto" onclick="simpleAutoAction()" aria-label="Start auto-scroll" disabled><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M8 5l12 7-12 7z"/></svg></button>
+      <button class="btn" id="rd-simple-next" onclick="sendReadingCmd('next')" aria-label="Next page" disabled><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M9 5l8 7-8 7 M19 5v14"/></svg></button>
+    </div>
+    <button class="btn simple-bookmark" id="rd-simple-bookmark" onclick="sendReadingCmd('bookmark')" aria-label="Add bookmark" disabled><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4-6 4z M12 7v5 M9.5 9.5h5"/></svg></button>
+  </div>
+  <div id="rd-full-panel">
+  <div class="panel">
+    <h3>
+      <span id="rd-book-title">Live Reading Remote</span>
+      <button class="chip" onclick="refreshReadingStatus()">Refresh</button>
+    </h3>
+    <div id="rd-status-line" style="font-size:12px;color:var(--muted);margin-bottom:10px;">Open a book on your awake Kindle to use live controls.</div>
+    <div class="row" style="margin-bottom:10px;">
+      <button class="btn" style="flex:1;padding:16px 10px;font-size:15px;" onclick="sendReadingCmd('prev')">◀ Prev Page</button>
+      <button class="btn dark" style="flex:1;padding:16px 10px;font-size:15px;" onclick="sendReadingCmd('next')">Next Page ▶</button>
+    </div>
+    <div class="row" style="align-items:center;justify-content:space-between;margin-bottom:4px;">
+      <span style="font-size:12px;color:var(--muted);">Volume keys turn pages (Up=Next, Down=Prev, foreground only)</span>
+      <button class="chip" id="rd-vol-btn" onclick="toggleVolumeTurns()">Vol Keys: OFF</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3><span>Auto-scroll</span><span id="rd-auto-badge" style="font-size:11px;color:#007AFF;">OFF</span></h3>
+    <div class="row" style="margin-bottom:8px;">
+      <button class="btn dark" onclick="sendReadingCmd('auto-start')">▶ Start</button>
+      <button class="btn" onclick="sendReadingCmd('auto-pause')">⏸ Pause</button>
+      <button class="btn" onclick="sendReadingCmd('auto-stop')">■ Stop</button>
+    </div>
+    <div id="rd-auto-mode" class="row hidden" aria-label="Auto-scroll mode">
+      <button id="rd-auto-page" class="chip active" onclick="sendReadingCmd('auto-mode','page')">Page</button>
+      <button id="rd-auto-line" class="chip" onclick="sendReadingCmd('auto-mode','line')">Line</button>
+    </div>
+    <div class="row" style="align-items:center;gap:8px;">
+      <span style="font-size:12px;color:var(--muted);min-width:80px;" id="rd-wpm-lbl">220 WPM</span>
+      <input type="range" id="rd-wpm-slider" min="60" max="600" step="10" value="220" style="flex:1;" onchange="sendReadingCmd('speed', Number(this.value))" oninput="document.getElementById('rd-wpm-lbl').textContent=this.value+' WPM'"/>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3><span>Live Appearance &amp; Orientation</span></h3>
+    <div class="chip-row">
+      <button class="chip" id="rd-thm-paper" onclick="sendAppearance({readerTheme:'paper'})">Paper</button>
+      <button class="chip" id="rd-thm-dark" onclick="sendAppearance({readerTheme:'dark'})">Dark</button>
+      <button class="chip" id="rd-lay-full" onclick="sendAppearance({readerFull:true})">Full Screen</button>
+      <button class="chip" id="rd-lay-classic" onclick="sendAppearance({readerFull:false})">Classic</button>
+      <button class="chip" id="rd-tex-btn" onclick="toggleReaderTexture()">Texture: OFF</button>
+    </div>
+    <div class="row" style="margin-top:6px;">
+      <button class="btn" onclick="stepAppearance('fontSize', -2, 22, ctrlSession.capabilities.fontSizeMax === 72 ? 72 : 48)">A−</button>
+      <button class="btn" onclick="stepAppearance('fontSize', 2, 22, ctrlSession.capabilities.fontSizeMax === 72 ? 72 : 48)">A+</button>
+      <button class="btn" onclick="stepAppearance('lineHeight', -0.1, 1.2, 2.0)">Spacing −</button>
+      <button class="btn" onclick="stepAppearance('lineHeight', 0.1, 1.2, 2.0)">Spacing +</button>
+    </div>
+    <div class="row" style="margin-top:8px;">
+      <button class="btn" id="rd-ori-P" onclick="sendReadingCmd('orientation','P')">Portrait ↑</button>
+      <button class="btn" id="rd-ori-L" onclick="sendReadingCmd('orientation','L')">Landscape ↻</button>
+    </div>
+    <div id="rd-warmth-row" class="hidden" style="margin-top:10px;">
+      <div class="row" style="align-items:center;gap:8px;">
+        <span style="font-size:12px;color:var(--muted);min-width:86px;" id="rd-warmth-lbl">Warmth: 0</span>
+        <input type="range" id="rd-warmth-slider" min="0" max="24" step="1" value="0" style="flex:1;" onchange="sendReadingCmd('warmth', Number(this.value))" oninput="document.getElementById('rd-warmth-lbl').textContent='Warmth: '+this.value"/>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3><span>Navigate Book</span></h3>
+    <div class="row" style="align-items:center;gap:8px;margin-bottom:8px;">
+      <span style="font-size:12px;color:var(--muted);min-width:56px;" id="rd-jump-lbl">0%</span>
+      <input type="range" id="rd-jump-slider" min="0" max="100" step="1" value="0" style="flex:1;" oninput="document.getElementById('rd-jump-lbl').textContent=this.value+'%'"/>
+      <button class="btn dark" onclick="sendReadingCmd('jump', Number(document.getElementById('rd-jump-slider').value))">Jump</button>
+    </div>
+    <div class="row" style="margin-bottom:8px;">
+      <select id="rd-chapter-sel" style="flex:1;padding:8px;border-radius:8px;border:1px solid #ddd;background:#fff;"></select>
+      <button class="btn" onclick="jumpSelectedChapter()">Go</button>
+    </div>
+    <div class="row">
+      <button class="btn" id="rd-return-btn" onclick="sendReadingCmd('return')">↩ Return to Previous Spot</button>
+    </div>
+    <div id="rd-recent-row" class="chip-row" style="margin-top:8px;"></div>
+  </div>
+  </div>
+</div>
+
+<!-- TAB 3: ART FRAME CYCLE -->
+<div id="tab-art" class="hidden">
+  <div class="panel">
+    <h3><span>Art Frame Cycle Mode</span><span id="art-count" style="font-size:12px;color:#007AFF;">0 selected</span></h3>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">Select multiple artworks to automatically cycle your Kindle lock screen like a digital art frame.</p>
+    <div class="chip-row">
+      <button class="chip active" id="cyc-lock" onclick="setCycle('lock')">Every Lock</button>
+      <button class="chip" id="cyc-15" onclick="setCycle('15m')">Every 15m</button>
+      <button class="chip" id="cyc-60" onclick="setCycle('1h')">Every 1h</button>
+      <button class="chip" id="cyc-day" onclick="setCycle('daily')">Daily</button>
+      <button class="chip" id="cyc-off" onclick="setCycle('off')">Cycle Off</button>
+    </div>
+    <div class="row">
+      <button class="btn" onclick="loadKindleArtworks()">Refresh from Kindle</button>
+      <button class="btn dark" onclick="selectAllArt()">Select All</button>
+    </div>
+    <div class="art-grid" id="art-grid"></div>
+  </div>
+</div>
+
+<!-- TAB 3: SETTINGS & PHONE BRIDGE -->
+<div id="tab-settings" class="hidden">
+  <div class="panel">
+    <h3>Kindle Connection</h3>
+    <div class="row">
+      <input class="search-input" style="margin:0;flex:1;" id="kindle-ip" placeholder="Kindle IP (e.g. 192.168.1.12)"/>
+      <button class="btn dark" onclick="pingKindle()">Ping</button>
+    </div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:8px;" id="phone-stats">Phone: Reading battery...</div>
+    <button class="btn" onclick="pullFromKindle()">Pull Current Kindle State</button>
+  </div>
+
+  <div class="panel">
+    <h3>Alarm Sound</h3>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">The Kindle has no speaker. Copy its switched-on alarms to this phone's Clock app and the phone rings at the same time, even if the Kindle is asleep.</div>
+    <div class="row">
+      <button class="btn dark" onclick="copyAlarmsToPhone()">Copy Kindle Alarms to Phone</button>
+      <button class="btn" onclick="openPhoneAlarms()">Phone Alarms</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>Typography &amp; ADHD Focus</h3>
+    <div class="chip-row">
+      <button class="chip active" id="f-dyslexic" onclick="setFont('dyslexic')">OpenDyslexic</button>
+      <button class="chip" id="f-sans" onclick="setFont('sans')">Sans</button>
+      <button class="chip" id="f-serif" onclick="setFont('serif')">Serif</button>
+      <button class="chip" id="f-mono" onclick="setFont('mono')">Mono</button>
+    </div>
+    <div class="row">
+      <button class="btn" id="bionic-btn" onclick="toggleBionic()">ADHD Bionic: ON</button>
+      <button class="btn" id="always-btn" onclick="toggleAlwaysOn()">Always-On: OFF</button>
+    </div>
+    <div class="chip-row">
+      <button class="chip active" id="rot-P" onclick="setOrient('P')">Portrait ↑</button>
+      <button class="chip" id="rot-R" onclick="setOrient('L')">Landscape Right ↻</button>
+      <button class="chip" id="rot-L" onclick="setOrient('L2')">Landscape Left ↺</button>
+      <button class="chip active" id="fit-chip" onclick="toggleFitMode()">Lock Art: Fit</button>
+    </div>
+    <input class="search-input" id="focus-note" placeholder="Push a quick Focus Note / Mantra to your Kindle..."/>
+  </div>
+  <div class="panel">
+    <h3>Top Priorities (Push to Kindle)</h3>
+    <div class="row">
+      <input class="search-input" style="margin:0;flex:1;" id="prio-input" placeholder="Add a Top Priority..."/>
+      <button class="btn dark" onclick="addPrio()">+ Add</button>
+    </div>
+    <div id="prio-list"></div>
+  </div>
+  <div class="panel">
+    <h3>Live Internet Radio (India + Global via Kindle BT)</h3>
+    <div class="chip-row">
+      <button class="chip" onclick="playRadio('https://air.pc.cdn.bitgravity.com/air/live/pbaudio001/playlist.m3u8','Vividh Bharati')">🇮🇳 Vividh Bharati</button>
+      <button class="chip" onclick="playRadio('https://airhlspush.pc.cdn.bitgravity.com/httppush/hlspbaudio005/hlspbaudio00564kbps.m3u8','AIR FM Gold')">🇮🇳 AIR FM Gold</button>
+      <button class="chip" onclick="playRadio('https://stream.zeno.fm/0r0xa792kwzuv','Bollywood Lo-Fi')">🇮🇳 Bollywood Lo-Fi</button>
+      <button class="chip" onclick="playRadio('https://ice2.somafm.com/groovesalad-128-mp3','Groove Salad')">Groove Salad</button>
+      <button class="chip" onclick="playRadio('https://ice2.somafm.com/dronezone-128-mp3','Drone Zone')">Drone Zone</button>
+      <button class="chip" onclick="playRadio('https://live.wostreaming.net/direct/ppm-jazz24mp3-ibc1','Jazz24')">Jazz24</button>
+      <button class="chip active" onclick="stopRadio()">■ Stop Radio</button>
+    </div>
+    <div class="row" style="margin-top:6px;">
+      <input class="search-input" style="margin:0;flex:1;" id="custom-radio-url" placeholder="Or paste any MP3 / Radio stream URL..."/>
+      <button class="btn dark" onclick="playCustomRadio()">Play</button>
+    </div>
+  </div>
+  <div class="panel">
+    <h3>Smart Lights (Google Home / Webhook Bridge)</h3>
+    <input class="search-input" id="light-hook" placeholder="Webhook / Home Assistant / IFTTT URL for Lights..."/>
+    <div class="chip-row">
+      <button class="chip" onclick="triggerLight('on')">💡 Lights ON</button>
+      <button class="chip" onclick="triggerLight('warm')">🕯 Warm Bedside</button>
+      <button class="chip" onclick="triggerLight('dim')">🌙 Dim 20%</button>
+      <button class="chip active" onclick="triggerLight('off')">⏻ Lights OFF</button>
+    </div>
+  </div>
+</div>
+
+<!-- FLOATING APPLE GLASS DOCK -->
+<div class="float-dock">
+  <button class="fd-btn active" id="nav-canvas" onclick="showTab('canvas')"><span>⊞</span><span>Layout</span></button>
+  <button class="fd-btn" id="nav-reading" onclick="showTab('reading')"><span>📖</span><span>Reading</span></button>
+  <button class="fd-btn" id="nav-art" onclick="showTab('art')"><span>🖼</span><span>Art</span></button>
+  <button class="fd-btn" id="nav-settings" onclick="showTab('settings')"><span>⚙</span><span>Settings</span></button>
+  <button class="fd-btn push" id="push-btn" onclick="pushToKindle()"><div class="push-fill" id="push-fill"></div><span id="push-ico">↑</span><span id="push-lbl">Push</span></button>
+</div>
+
+<script>
+const WIDGETS = [
+  // Reading (8)
+  {id:"book", name:"Current Book", cat:"Reading", icon:"📖", sample:"Sapiens · p.14 · 265 WPM"},
+  {id:"pace", name:"Reading Pace", cat:"Reading", icon:"⚡", sample:"265 WPM · ~5h left"},
+  {id:"streak", name:"Daily Streak", cat:"Reading", icon:"🔥", sample:"12 Day Reading Streak"},
+  {id:"bookmarks", name:"Bookmarks", cat:"Reading", icon:"★", sample:"3 Saved Bookmarks"},
+  {id:"codex", name:"Book Codex", cat:"Reading", icon:"🧭", sample:"12 Spoiler-Safe Entities"},
+  {id:"library", name:"Quick Library", cat:"Reading", icon:"📚", sample:"14 Books Ready"},
+  {id:"quote", name:"Quote of Day", cat:"Reading", icon:"❝", sample:"Stay hungry, stay foolish."},
+  {id:"word", name:"Word of Day", cat:"Reading", icon:"Aa", sample:"Ephemeral — fleeting"},
+  // Folio & Focus (10)
+  {id:"folio", name:"Folio Notebook", cat:"Folio", icon:"F", sample:"Studio Rulebook · 8 NB"},
+  {id:"todos", name:"Top Priorities", cat:"Folio", icon:"☑", sample:"4 Active Todos"},
+  {id:"scratchpad", name:"Quick Note", cat:"Folio", icon:"✎", sample:"Custom Focus Note"},
+  {id:"habits", name:"7-Day Habits", cat:"Folio", icon:"●", sample:"Read · Sketch · Walk"},
+  {id:"pomodoro", name:"Pomodoro 25m", cat:"Folio", icon:"⏱", sample:"25:00 Deep Focus"},
+  {id:"top3", name:"Daily Top 3", cat:"Folio", icon:"③", sample:"1. Ship Studio APK"},
+  {id:"countdown", name:"Deadline", cat:"Folio", icon:"⏳", sample:"14 Days to Launch"},
+  {id:"rulebook", name:"Brand Rules", cat:"Folio", icon:"◈", sample:"Room to breathe"},
+  {id:"weekly", name:"Week Plan", cat:"Folio", icon:"▦", sample:"Mon–Sun Overview"},
+  {id:"inbox", name:"Idea Inbox", cat:"Folio", icon:"💡", sample:"3 Captured Ideas"},
+  // Time & Alarms (10)
+  {id:"calendar", name:"Month Calendar", cat:"Time", icon:"📅", sample:"December 2026"},
+  {id:"clock", name:"Flip Clock", cat:"Time", icon:"🕒", sample:"23:55 · Bedside"},
+  {id:"worldclock", name:"World Clock", cat:"Time", icon:"🌐", sample:"IST · PST · GMT"},
+  {id:"alarm", name:"Alarm Card", cat:"Time", icon:"⏰", sample:"07:30 Morning Read"},
+  {id:"alwayson", name:"Bedside HUD", cat:"Time", icon:"☀", sample:"Always-On Toggle"},
+  {id:"dayprog", name:"Day Progress", cat:"Time", icon:"▰", sample:"74% of Day Complete"},
+  {id:"yearprog", name:"Year Progress", cat:"Time", icon:"◔", sample:"95% of 2026"},
+  {id:"timer", name:"Quick Timer", cat:"Time", icon:"⏲", sample:"10m · 25m · 45m"},
+  {id:"sun", name:"Sunrise/Set", cat:"Time", icon:"🌅", sample:"07:12 ↑ · 17:58 ↓"},
+  {id:"moon", name:"Moon Phase", cat:"Time", icon:"☾", sample:"Waxing Gibbous"},
+  // Weather (7)
+  {id:"weather", name:"Live Weather", cat:"Weather", icon:"⛅", sample:"Ahmedabad 26°C Clear"},
+  {id:"forecast3", name:"3-Day Forecast", cat:"Weather", icon:"🌦", sample:"28° · 27° · 29°"},
+  {id:"humidity", name:"Humidity & UV", cat:"Weather", icon:"💧", sample:"42% RH · UV 4"},
+  {id:"aqi", name:"Air Quality", cat:"Weather", icon:"🍃", sample:"AQI 78 · Moderate"},
+  {id:"rain", name:"Rain Chance", cat:"Weather", icon:"☔", sample:"0% Precipitation"},
+  {id:"golden", name:"Golden Hour", cat:"Weather", icon:"🌇", sample:"17:15 – 17:55"},
+  {id:"wcache", name:"Offline Weather", cat:"Weather", icon:"☁", sample:"Cached Forecast"},
+  // Art & Controls (10)
+  {id:"artframe", name:"Mini Art Frame", cat:"Controls", icon:"🖼", sample:"Cycling Cover Art"},
+  {id:"doodle", name:"Doodle Showcase", cat:"Controls", icon:"🎨", sample:"Deep in Doodles"},
+  {id:"btaudio", name:"BT Audio", cat:"Controls", icon:"♫", sample:"Marshall WILLEN"},
+  {id:"rotate", name:"Quick Rotate", cat:"Controls", icon:"↻", sample:"Portrait / Landscape"},
+  {id:"telemetry", name:"Kindle Status", cat:"Controls", icon:"🔋", sample:"Wi-Fi · Storage"},
+  {id:"frontlight", name:"Frontlight", cat:"Controls", icon:"🔆", sample:"Warmth & Brightness"},
+  {id:"locknow", name:"Lock Now", cat:"Controls", icon:"🔒", sample:"Sleep to Cover Art"},
+  {id:"transfer", name:"Wi-Fi Files", cat:"Controls", icon:"⇄", sample:"Upload Books/Art"},
+  {id:"media", name:"Now Playing", cat:"Controls", icon:"▶", sample:"Alarm Song Ready"},
+  {id:"radio", name:"Live Radio", cat:"Controls", icon:"📻", sample:"SomaFM · Lo-Fi · Jazz"},
+  {id:"photo", name:"Pinned Photo", cat:"Controls", icon:"📷", sample:"Custom Monochrome"},
+  // Phone-Bridged (10)
+  {id:"phonebat", name:"Phone Battery", cat:"Phone", icon:"📱", sample:"Synced from Phone"},
+  {id:"nextevent", name:"Next Event", cat:"Phone", icon:"📌", sample:"Google Calendar"},
+  {id:"unread", name:"Unread Alerts", cat:"Phone", icon:"💬", sample:"Phone Summary"},
+  {id:"reminders", name:"Phone Tasks", cat:"Phone", icon:"✓", sample:"Mirrored Reminders"},
+  {id:"steps", name:"Step Counter", cat:"Phone", icon:"👟", sample:"Daily Steps Goal"},
+  {id:"screentime", name:"Focus Screen", cat:"Phone", icon:"⌛", sample:"Phone Usage"},
+  {id:"clipboard", name:"Phone Clip", cat:"Phone", icon:"📋", sample:"Send Text to Kindle"},
+  {id:"gpsweather", name:"Phone GPS Wx", cat:"Phone", icon:"📍", sample:"Current Location"},
+  {id:"banner", name:"Custom Banner", cat:"Phone", icon:"⚑", sample:"Personal Mantra"},
+  {id:"alarmsync", name:"Phone Alarm", cat:"Phone", icon:"🔔", sample:"Mirror Next Alarm"},
+  // Studio & Creative (15)
+  {id:"sketchprompt", name:"Sketch Prompt", cat:"Studio", icon:"✏", sample:"Draw a cozy cafe"},
+  {id:"colorpal", name:"Brand Palette", cat:"Studio", icon:"🎨", sample:"Charcoal · Cream · Gold"},
+  {id:"commstatus", name:"Commissions", cat:"Studio", icon:"🟢", sample:"Status: OPEN"},
+  {id:"shotlist", name:"Shot Checklist", cat:"Studio", icon:"🎬", sample:"3 Shots Left Today"},
+  {id:"renderq", name:"Render Queue", cat:"Studio", icon:"🎞", sample:"Blender / Video Status"},
+  {id:"storyboard", name:"Story Beat", cat:"Studio", icon:"🗒", sample:"Act II · Turning Point"},
+  {id:"logbook", name:"Blog Drafts", cat:"Studio", icon:"✍", sample:"Doodle Studio Logbook"},
+  {id:"fontspec", name:"Type Specimen", cat:"Studio", icon:"𝐓", sample:"OpenDyslexic · Ember"},
+  {id:"gridguide", name:"Rule of Thirds", cat:"Studio", icon:"⊞", sample:"Composition Reference"},
+  {id:"moodboard", name:"Mood Pin", cat:"Studio", icon:"📌", sample:"Reference Frame"},
+  {id:"printcheck", name:"Print Spec", cat:"Studio", icon:"🖨", sample:"300 DPI · CMYK Ready"},
+  {id:"clientdue", name:"Client Due", cat:"Studio", icon:"📆", sample:"Next Milestone"},
+  {id:"shopstat", name:"Shop Link QR", cat:"Studio", icon:"🛍", sample:"Deep in Doodles Shop"},
+  {id:"voiceidea", name:"Voice Memo", cat:"Studio", icon:"🎙", sample:"Quick Thought Pin"},
+  {id:"aspectcalc", name:"Aspect Ratio", cat:"Studio", icon:"▭", sample:"16:9 · 4:3 · 9:16"},
+  // Wellness & Focus (15)
+  {id:"water", name:"Water Intake", cat:"Wellness", icon:"💧", sample:"5 / 8 Glasses"},
+  {id:"breathe", name:"4-7-8 Breathe", cat:"Wellness", icon:"🌬", sample:"Calm Reset Cycle"},
+  {id:"posture", name:"Posture Check", cat:"Wellness", icon:"🧘", sample:"Relax Shoulders"},
+  {id:"eye20", name:"20-20-20 Eyes", cat:"Wellness", icon:"👁", sample:"Rest Eyes Every 20m"},
+  {id:"sleepgoal", name:"Sleep Window", cat:"Wellness", icon:"🌙", sample:"23:30 → 07:00"},
+  {id:"meditate", name:"Meditation", cat:"Wellness", icon:"🪷", sample:"10m Stillness"},
+  {id:"gratitude", name:"Gratitude Log", cat:"Wellness", icon:"✨", sample:"3 Good Things Today"},
+  {id:"moodcheck", name:"Mood Check", cat:"Wellness", icon:"☺", sample:"Calm & Focused"},
+  {id:"walkgoal", name:"Walk Break", cat:"Wellness", icon:"🚶", sample:"15m Evening Walk"},
+  {id:"caffeine", name:"Chai / Coffee", cat:"Wellness", icon:"☕", sample:"2 Cups · Cutoff 4PM"},
+  {id:"stretch", name:"Desk Stretch", cat:"Wellness", icon:"🙆", sample:"Neck & Wrists"},
+  {id:"affirm", name:"Affirmation", cat:"Wellness", icon:"✦", sample:"One day at a time."},
+  {id:"dopamine", name:"No-Scroll Mode", cat:"Wellness", icon:"📵", sample:"Deep Work Shield"},
+  {id:"journal", name:"Night Prompt", cat:"Wellness", icon:"📓", sample:"What worked today?"},
+  {id:"energy", name:"Energy Peak", cat:"Wellness", icon:"⚡", sample:"Morning Creative Peak"},
+  // India & Daily Utility (15)
+  {id:"panchang", name:"Tithi / Festival", cat:"Utility", icon:"🪔", sample:"Indian Calendar"},
+  {id:"cricket", name:"Cricket Score", cat:"Utility", icon:"🏏", sample:"Match Ticker"},
+  {id:"inr", name:"USD / INR", cat:"Utility", icon:"₹", sample:"FX Rate Snapshot"},
+  {id:"gold", name:"Gold Rate", cat:"Utility", icon:"🪙", sample:"24K Ahmedabad"},
+  {id:"market", name:"Nifty / Sensex", cat:"Utility", icon:"📈", sample:"Market Summary"},
+  {id:"train", name:"Travel / PNR", cat:"Utility", icon:"🚆", sample:"Next Trip Note"},
+  {id:"grocery", name:"Quick List", cat:"Utility", icon:"🛒", sample:"Milk · Coffee · Sketch"},
+  {id:"wifiqr", name:"Guest Wi-Fi", cat:"Utility", icon:"📶", sample:"Share Home Wi-Fi"},
+  {id:"contact", name:"ICE Contact", cat:"Utility", icon:"☎", sample:"Owner Info Card"},
+  {id:"calc", name:"Tip / Split", cat:"Utility", icon:"➗", sample:"Quick Reference"},
+  {id:"unitconv", name:"Unit Guide", cat:"Utility", icon:"📏", sample:"px ↔ mm ↔ in"},
+  {id:"isbn", name:"Next to Read", cat:"Utility", icon:"📑", sample:"Reading Queue"},
+  {id:"podcast", name:"Podcast Note", cat:"Utility", icon:"🎧", sample:"Episode Timestamp"},
+  {id:"birthday", name:"Birthdays", cat:"Utility", icon:"🎂", sample:"Upcoming Dates"},
+  {id:"chess", name:"Daily Puzzle", cat:"Utility", icon:"♞", sample:"Mate in 2"}
+];
+
+const PRESETS = {
+  bento5: {
+    slots: 5,
+    gridP: "grid-template-columns:42% 58%;grid-template-rows:48% 26% 26%;",
+    areasP: ["1/1/2/2","1/2/2/3","2/1/4/2","2/2/3/3","3/2/4/3"],
+    gridL: "grid-template-columns:26% 36% 19% 19%;grid-template-rows:55% 45%;",
+    areasL: ["1/1/3/2","1/2/3/3","1/3/2/5","2/3/3/4","2/4/3/5"]
+  },
+  focus4: {
+    slots: 4,
+    gridP: "grid-template-columns:50% 50%;grid-template-rows:52% 48%;",
+    areasP: ["1/1/2/2","1/2/2/3","2/1/3/2","2/2/3/3"],
+    gridL: "grid-template-columns:50% 50%;grid-template-rows:50% 50%;",
+    areasL: ["1/1/2/2","1/2/2/3","2/1/3/2","2/2/3/3"]
+  },
+  studio6: {
+    slots: 6,
+    gridP: "grid-template-columns:50% 50%;grid-template-rows:34% 33% 33%;",
+    areasP: ["1/1/2/2","1/2/2/3","2/1/3/2","2/2/3/3","3/1/4/2","3/2/4/3"],
+    gridL: "grid-template-columns:33.3% 33.3% 33.4%;grid-template-rows:50% 50%;",
+    areasL: ["1/1/2/2","1/2/2/3","1/3/2/4","2/1/3/2","2/2/3/3","2/3/3/4"]
+  },
+  min2: {
+    slots: 2,
+    gridP: "grid-template-columns:100%;grid-template-rows:55% 45%;",
+    areasP: ["1/1/2/2","2/1/3/2"],
+    gridL: "grid-template-columns:50% 50%;grid-template-rows:100%;",
+    areasL: ["1/1/2/2","1/2/2/3"]
+  },
+  hero3: {
+    slots: 3,
+    gridP: "grid-template-columns:50% 50%;grid-template-rows:58% 42%;",
+    areasP: ["1/1/2/3","2/1/3/2","2/2/3/3"],
+    gridL: "grid-template-columns:58% 42%;grid-template-rows:50% 50%;",
+    areasL: ["1/1/3/2","1/2/2/3","2/2/3/3"]
+  },
+  bedside: {
+    slots: 3,
+    gridP: "grid-template-columns:55% 45%;grid-template-rows:50% 50%;",
+    areasP: ["1/1/2/3","2/1/3/2","2/2/3/3"],
+    gridL: "grid-template-columns:52% 48%;grid-template-rows:50% 50%;",
+    areasL: ["1/1/3/2","1/2/2/3","2/2/3/3"]
+  },
+  writer: {
+    slots: 4,
+    gridP: "grid-template-columns:58% 42%;grid-template-rows:60% 40%;",
+    areasP: ["1/1/2/2","1/2/2/3","2/1/3/2","2/2/3/3"],
+    gridL: "grid-template-columns:40% 35% 25%;grid-template-rows:50% 50%;",
+    areasL: ["1/1/3/2","1/2/3/3","1/3/2/4","2/3/3/4"]
+  },
+  poster1: {
+    slots: 1,
+    gridP: "grid-template-columns:100%;grid-template-rows:100%;",
+    areasP: ["1/1/2/2"],
+    gridL: "grid-template-columns:100%;grid-template-rows:100%;",
+    areasL: ["1/1/2/2"]
+  },
+  grid9: {
+    slots: 9,
+    gridP: "grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);",
+    areasP: ["1/1/2/2","1/2/2/3","1/3/2/4","2/1/3/2","2/2/3/3","2/3/3/4","3/1/4/2","3/2/4/3","3/3/4/4"],
+    gridL: "grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);",
+    areasL: ["1/1/2/2","1/2/2/3","1/3/2/4","2/1/3/2","2/2/3/3","2/3/3/4","3/1/4/2","3/2/4/3","3/3/4/4"]
+  },
+  pro12: {
+    slots: 12,
+    gridP: "grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,1fr);",
+    areasP: ["1/1/2/2","1/2/2/3","1/3/2/4","2/1/3/2","2/2/3/3","2/3/3/4","3/1/4/2","3/2/4/3","3/3/4/4","4/1/5/2","4/2/5/3","4/3/5/4"],
+    gridL: "grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,1fr);",
+    areasL: ["1/1/2/2","1/2/2/3","1/3/2/4","1/4/2/5","2/1/3/2","2/2/3/3","2/3/3/4","2/4/3/5","3/1/4/2","3/2/4/3","3/3/4/4","3/4/4/5"]
+  },
+  mega15: {
+    slots: 15,
+    gridP: "grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(5,1fr);",
+    areasP: ["1/1/2/2","1/2/2/3","1/3/2/4","2/1/3/2","2/2/3/3","2/3/3/4","3/1/4/2","3/2/4/3","3/3/4/4","4/1/5/2","4/2/5/3","4/3/5/4","5/1/6/2","5/2/6/3","5/3/6/4"],
+    gridL: "grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(3,1fr);",
+    areasL: ["1/1/2/2","1/2/2/3","1/3/2/4","1/4/2/5","1/5/2/6","2/1/3/2","2/2/3/3","2/3/3/4","2/4/3/5","2/5/3/6","3/1/4/2","3/2/4/3","3/3/4/4","3/4/4/5","3/5/4/6"]
+  }
+};
+
+let cfg = JSON.parse(localStorage.getItem("sushipad_studio_v1") || "null") || {
+  kindleIp: "192.168.1.9",
+  preset: "bento5",
+  barPos: "bottom",
+  slots: ["book","folio","calendar","weather","alarm","artframe","clock","todos","pomodoro","radio","quote","streak","phonebat","habits","bookmarks"],
+  fontFamily: "dyslexic",
+  bionicMode: true,
+  alwaysOn: false,
+  focusNote: "One day at a time.",
+  artCycle: { enabled: true, mode: "lock", playlist: ["catfishing_again_1.png","one_day_at_a_time.png"] }
+};
+let selectedSlot = 0;
+let previewLand = false;
+let activeCat = "All";
+let artList = [
+  {file:"catfishing_again_1.png", name:"Catfishing Again"},
+  {file:"one_day_at_a_time.png", name:"One Day at a Time"},
+  {file:"book-eed148fd3b18.png", name:"Current Book Cover"}
+];
+let phoneStats = { battery: 85, charging: false, model: "Android", phoneIp: "" };
+let cbSeq = 0;
+const cbs = {};
+
+window.__nativeCb = function(id, code, text) {
+  if (cbs[id]) { const fn = cbs[id]; delete cbs[id]; fn(code, text); }
+};
+window.__onKindleBeacon = function(ip) {
+  if (!ip) return;
+  const changed = (cfg.kindleIp !== ip);
+  cfg.kindleIp = ip;
+  const el = document.getElementById("kindle-ip");
+  if (el) el.value = ip;
+  document.getElementById("conn-dot").className = "dot ok";
+  if (changed) { saveLocal(); toast("✓ Auto-Connected to Kindle (" + ip + ")"); loadKindleArtworks(); }
+};
+
+function nativeReq(method, url, body, cb) {
+  if (window.AndroidBridge && window.AndroidBridge.httpRequest) {
+    const id = "cb" + (++cbSeq);
+    cbs[id] = cb;
+    window.AndroidBridge.httpRequest(id, method, url, body ? JSON.stringify(body) : "");
+  } else {
+    fetch(url, { method, headers: body ? {"Content-Type":"application/json"} : {}, body: body ? JSON.stringify(body) : undefined })
+      .then(r => r.text().then(t => cb(r.status, t)))
+      .catch(e => cb(0, String(e)));
+  }
+}
+
+function saveLocal() { localStorage.setItem("sushipad_studio_v1", JSON.stringify(cfg)); }
+
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.style.display = "block";
+  clearTimeout(window.__tt);
+  window.__tt = setTimeout(() => t.style.display = "none", 2200);
+}
+
+function getWidget(id) { return WIDGETS.find(w => w.id === id) || WIDGETS[0]; }
+
+function showTab(tab) {
+  ["canvas","reading","art","settings"].forEach(k => {
+    const el = document.getElementById("tab-" + k);
+    const nav = document.getElementById("nav-" + k);
+    if (el) el.classList.toggle("hidden", k !== tab);
+    if (nav) nav.classList.toggle("active", k === tab);
+  });
+  if (tab !== "reading") syncVolumeKeyBridge(false);
+  else {
+    syncVolumeKeyBridge(volKeysOn);
+    setReadingView(cfg.readingView, false);
+    refreshReadingStatus();
+  }
+  if (readingPollTimer !== null) clearInterval(readingPollTimer);
+  readingPollTimer = tab === "reading" ? setInterval(keepReadingLinkWarm, 3500) : null;
+  if (tab === "art") renderArtGrid();
+}
+
+function setPreset(p) {
+  if (!PRESETS[p]) p = "bento5";
+  cfg.preset = p;
+  if (selectedSlot >= PRESETS[p].slots) selectedSlot = 0;
+  saveLocal(); renderCanvas();
+  ["bento5","focus4","hero3","bedside","writer","min2","poster1"].forEach(k => {
+    const el = document.getElementById("pre-"+k);
+    if (el) el.classList.toggle("active", k === p);
+  });
+}
+
+function applyMode(m) {
+  const modes = {
+    desk: { preset:"bento5", orient:"L", theme:"paper", alwaysOn:true, slots:["folio","calendar","weather","alarm","book"] },
+    bed: { preset:"bedside", orient:"L", theme:"dark", alwaysOn:true, slots:["book","alarm","weather"] },
+    creative: { preset:"writer", orient:"P", theme:"paper", alwaysOn:false, slots:["book","folio","calendar","weather"] },
+    walk: { preset:"min2", orient:"P", theme:"paper", alwaysOn:false, slots:["book","weather"] }
+  };
+  const d = modes[m]; if (!d) return;
+  cfg.preset = d.preset; cfg.orientation = d.orient; cfg.theme = d.theme; cfg.alwaysOn = d.alwaysOn;
+  for (let i = 0; i < d.slots.length; i++) cfg.slots[i] = d.slots[i];
+  delete cfg.pendingKindle; // Layout modes do not queue Kindle settings.
+  setOrient(d.orient, true); showAlwaysOn();
+  ["desk","bed","creative","walk"].forEach(k => { const el = document.getElementById("mode-"+k); if (el) el.classList.toggle("active", k === m); });
+  saveLocal(); setPreset(d.preset);
+  toast("✓ " + m.toUpperCase() + " Mode Ready — tap Push!");
+}
+
+function triggerLight(action) {
+  const hook = (document.getElementById("light-hook").value || cfg.lightHook || "").trim();
+  cfg.lightHook = hook; saveLocal();
+  if (!hook) { toast("Paste a Google Home / IFTTT / HA webhook URL first"); return; }
+  toast("💡 Sending Lights: " + action.toUpperCase());
+  nativeReq("POST", hook, { action: action, source: "SushiPadStudio" }, (code) => {
+    toast(code >= 200 && code < 300 ? ("✓ Lights " + action.toUpperCase()) : "✕ Check webhook URL");
+  });
+}
+
+function cycleRadius() {
+  const opts = [["sharp",6,"Sharp"],["apple",14,"Apple"],["pill",22,"Pill"]];
+  const cur = opts.findIndex(o => o[0] === (cfg.radius || "apple"));
+  const nxt = opts[(cur + 1) % opts.length];
+  cfg.radius = nxt[0]; cfg.radiusPx = nxt[1];
+  document.getElementById("rad-chip").textContent = "Corners: " + nxt[2];
+  saveLocal(); renderCanvas(); toast("Corners: " + nxt[2]);
+}
+function cycleBorder() {
+  const opts = [["hairline",1,"Hairline"],["crisp",1.8,"Crisp"],["bold",3,"Bold"]];
+  const cur = opts.findIndex(o => o[0] === (cfg.border || "crisp"));
+  const nxt = opts[(cur + 1) % opts.length];
+  cfg.border = nxt[0]; cfg.borderPx = nxt[1];
+  document.getElementById("bdr-chip").textContent = "Outline: " + nxt[2];
+  saveLocal(); renderCanvas(); toast("Outline: " + nxt[2]);
+}
+function cycleGap() {
+  const opts = [["tight",3,"Tight"],["balanced",6,"Balanced"],["airy",11,"Airy"]];
+  const cur = opts.findIndex(o => o[0] === (cfg.gap || "balanced"));
+  const nxt = opts[(cur + 1) % opts.length];
+  cfg.gap = nxt[0]; cfg.gapPx = nxt[1];
+  document.getElementById("gap-chip").textContent = "Gap: " + nxt[2];
+  saveLocal(); renderCanvas(); toast("Gap: " + nxt[2]);
+}
+function cycleTheme() {
+  const opts = [["paper","Paper"],["dark","Dark E-Ink"],["contrast","High-Contrast"]];
+  const cur = opts.findIndex(o => o[0] === (cfg.theme || "paper"));
+  const nxt = opts[(cur + 1) % opts.length];
+  cfg.theme = nxt[0];
+  document.getElementById("thm-chip").textContent = "Theme: " + nxt[1];
+  saveLocal(); renderCanvas(); toast("Theme: " + nxt[1]);
+}
+
+function toggleBarPos() {
+  cfg.barPos = cfg.barPos === "bottom" ? "top" : "bottom";
+  document.getElementById("bar-pos-chip").textContent = "Icons: " + (cfg.barPos === "top" ? "Top" : "Bottom");
+  saveLocal(); renderCanvas();
+}
+
+function togglePreviewOrient() {
+  previewLand = !previewLand;
+  document.getElementById("kindle-bezel").classList.toggle("land", previewLand);
+  document.getElementById("orient-chip").textContent = previewLand ? "4:3" : "3:4";
+  renderCanvas();
+}
+
+function renderCanvas() {
+  const pre = PRESETS[cfg.preset] || PRESETS.bento5;
+  const screen = document.getElementById("kindle-screen");
+  const gridStyle = previewLand ? pre.gridL : pre.gridP;
+  const areas = previewLand ? pre.areasL : pre.areasP;
+
+  const isDark = cfg.theme === "dark";
+  const rad = cfg.radiusPx || 14;
+  const bdr = cfg.borderPx || 1.8;
+  const gap = cfg.gapPx || 6;
+  screen.style.background = isDark ? "#111111" : "#EFEFED";
+  screen.style.gap = gap + "px";
+
+  const dense = pre.slots >= 9;
+  const barSlots = Math.min(pre.slots, 6);
+  let barHtml = '<div class="k-bar" style="gap:' + gap + 'px;">';
+  for (let i = 0; i < barSlots; i++) {
+    const w = getWidget(cfg.slots[i] || WIDGETS[i % WIDGETS.length].id);
+    barHtml += '<div class="k-icon ' + (i === selectedSlot ? 'sel' : '') + '" style="border-radius:' + Math.max(6, Math.round(rad*0.65)) + 'px;border-width:' + bdr + 'px;' + (isDark && i !== selectedSlot ? 'background:#1E1E1E;color:#FFF;border-color:#555;' : '') + '" onclick="pickSlot(' + i + ')" title="' + w.name + '">' + w.icon + '</div>';
+  }
+  barHtml += '<div class="k-icon" style="border-radius:' + Math.max(6, Math.round(rad*0.65)) + 'px;border-width:' + bdr + 'px;cursor:pointer;' + (isDark ? 'background:#1E1E1E;color:#FFF;border-color:#555;' : '') + '" onclick="togglePreviewOrient()" title="Rotate Preview">↻</div></div>';
+
+  let gridHtml = '<div class="k-grid" style="' + gridStyle + 'gap:' + (dense ? Math.min(gap, 4) : gap) + 'px;">';
+  for (let i = 0; i < pre.slots; i++) {
+    if (!cfg.slots[i]) cfg.slots[i] = WIDGETS[i % WIDGETS.length].id;
+    const w = getWidget(cfg.slots[i]);
+    const slotStyle = 'grid-area:' + areas[i] + ';padding:' + (dense ? '4px 5px' : '8px') + ';border-radius:' + (dense ? Math.min(rad, 10) : rad) + 'px;border-width:' + bdr + 'px;' + (isDark ? 'background:#1C1C1E;border-color:#555;color:#FFF;' : '');
+    gridHtml += '<div class="k-slot ' + (i === selectedSlot ? 'selected' : '') + '" style="' + slotStyle + '" onclick="pickSlot(' + i + ')">' +
+      '<div class="k-slot-top" style="font-size:' + (dense ? '8px' : '9px') + ';' + (isDark ? 'color:#AAA;' : '') + '"><span>' + w.icon + (dense ? '' : ' ' + w.cat) + '</span><span>#' + (i+1) + '</span></div>' +
+      '<div class="k-slot-main" style="font-size:' + (dense ? '10px' : '13px') + ';' + (isDark ? 'color:#FFF;' : '') + '">' + w.name + '</div>' +
+      (dense ? '' : '<div class="k-slot-sub" style="' + (isDark ? 'color:#BBB;' : '') + '">' + w.sample + '</div>') +
+    '</div>';
+  }
+  gridHtml += '</div>';
+  screen.innerHTML = cfg.barPos === "top" ? (barHtml + gridHtml) : (gridHtml + barHtml);
+  document.getElementById("slot-heading").textContent = "Slot #" + (selectedSlot + 1) + " · " + getWidget(cfg.slots[selectedSlot]).name;
+  renderWidgetConfig();
+  renderWidgetPicker();
+}
+
+function setWOpt(wid, key, val) {
+  if (!cfg.widgetOpts) cfg.widgetOpts = {};
+  if (!cfg.widgetOpts[wid]) cfg.widgetOpts[wid] = {};
+  cfg.widgetOpts[wid][key] = val;
+  saveLocal();
+}
+
+function renderWidgetConfig() {
+  const wid = cfg.slots[selectedSlot] || "book";
+  const w = getWidget(wid);
+  const opts = (cfg.widgetOpts && cfg.widgetOpts[wid]) || {};
+  document.getElementById("w-cfg-title").textContent = "Edit " + w.icon + " " + w.name;
+  let extra = "";
+  if (wid === "quote" || wid === "banner" || wid === "scratchpad") {
+    extra = '<input class="search-input" style="margin-bottom:6px;" value="' + (opts.text || w.sample) + '" placeholder="Custom text / quote..." oninput="setWOpt(\'' + wid + '\',\'text\',this.value)"/>';
+  } else if (wid === "pace" || wid === "streak") {
+    extra = '<div class="row"><input class="search-input" style="margin:0;flex:1;" type="number" value="' + (opts.goalWpm || 265) + '" placeholder="Target WPM" oninput="setWOpt(\'' + wid + '\',\'goalWpm\',Number(this.value))"/><input class="search-input" style="margin:0;flex:1;" type="number" value="' + (opts.goalMins || 30) + '" placeholder="Daily Mins" oninput="setWOpt(\'' + wid + '\',\'goalMins\',Number(this.value))"/></div>';
+  } else if (wid === "weather" || wid === "forecast3" || wid === "aqi") {
+    extra = '<input class="search-input" style="margin-bottom:6px;" value="' + (opts.city || "Ahmedabad") + '" placeholder="City name..." oninput="setWOpt(\'' + wid + '\',\'city\',this.value)"/>';
+  } else if (wid === "pomodoro" || wid === "timer") {
+    extra = '<div class="row"><input class="search-input" style="margin:0;flex:1;" type="number" value="' + (opts.mins || 25) + '" placeholder="Focus mins (25)" oninput="setWOpt(\'' + wid + '\',\'mins\',Number(this.value))"/></div>';
+  } else if (wid === "countdown") {
+    extra = '<div class="row"><input class="search-input" style="margin:0;flex:1;" value="' + (opts.event || "Launch Day") + '" placeholder="Event name" oninput="setWOpt(\'' + wid + '\',\'event\',this.value)"/><input class="search-input" style="margin:0;flex:1;" value="' + (opts.date || "2026-12-31") + '" placeholder="YYYY-MM-DD" oninput="setWOpt(\'' + wid + '\',\'date\',this.value)"/></div>';
+  }
+  document.getElementById("w-cfg-body").innerHTML =
+    '<input class="search-input" style="margin-bottom:6px;" value="' + (opts.label || w.name) + '" placeholder="Custom card label..." oninput="setWOpt(\'' + wid + '\',\'label\',this.value)"/>' + extra;
+}
+
+function pickSlot(i) { selectedSlot = i; renderCanvas(); }
+
+function renderCats() {
+  const cats = ["All","Reading","Folio","Studio","Wellness","Time","Weather","Controls","Phone","Utility"];
+  document.getElementById("cat-row").innerHTML = cats.map(c =>
+    '<button class="chip ' + (activeCat === c ? 'active' : '') + '" onclick="activeCat=\'' + c + '\';renderCats();renderWidgetPicker()">' + c + '</button>'
+  ).join("");
+}
+
+function renderWidgetPicker() {
+  const q = (document.getElementById("w-search").value || "").toLowerCase();
+  const cur = cfg.slots[selectedSlot];
+  const filtered = WIDGETS.filter(w =>
+    (activeCat === "All" || w.cat === activeCat) &&
+    (!q || w.name.toLowerCase().includes(q) || w.cat.toLowerCase().includes(q))
+  );
+  document.getElementById("w-grid").innerHTML = filtered.map(w =>
+    '<div class="w-item ' + (cur === w.id ? 'active' : '') + '" onclick="assignWidget(\'' + w.id + '\')">' +
+      '<div class="w-ico">' + w.icon + '</div>' +
+      '<div class="w-meta"><div class="w-name">' + w.name + '</div><div class="w-cat">' + w.cat + '</div></div>' +
+    '</div>'
+  ).join("");
+}
+
+function assignWidget(id) {
+  cfg.slots[selectedSlot] = id;
+  saveLocal();
+  renderCanvas();
+  toast("Slot #" + (selectedSlot + 1) + " → " + getWidget(id).name);
+}
+
+function setCycle(mode) {
+  cfg.artCycle.mode = mode;
+  cfg.artCycle.enabled = (mode !== "off");
+  saveLocal();
+  ["lock","15","60","day","off"].forEach(k => document.getElementById("cyc-"+k).classList.remove("active"));
+  const map = {lock:"cyc-lock","15m":"cyc-15","1h":"cyc-60",daily:"cyc-day",off:"cyc-off"};
+  if (map[mode]) document.getElementById(map[mode]).classList.add("active");
+  toast("Art Frame Cycle: " + mode.toUpperCase());
+}
+
+function renderArtGrid() {
+  const pl = cfg.artCycle.playlist || [];
+  document.getElementById("art-count").textContent = pl.length + " selected";
+  document.getElementById("art-grid").innerHTML = artList.map(a => {
+    const picked = pl.includes(a.file);
+    return '<div class="art-card ' + (picked ? 'picked' : '') + '" onclick="toggleArt(\'' + a.file + '\')">' +
+      '<div><div style="font-size:13px;font-weight:700;">' + a.name + '</div><div class="sub">' + a.file + '</div></div>' +
+      '<div style="font-size:18px;">' + (picked ? '✓' : '+') + '</div></div>';
+  }).join("");
+}
+
+function toggleArt(f) {
+  const pl = cfg.artCycle.playlist || [];
+  const i = pl.indexOf(f);
+  if (i >= 0) pl.splice(i, 1); else pl.push(f);
+  cfg.artCycle.playlist = pl;
+  saveLocal(); renderArtGrid();
+}
+
+function selectAllArt() {
+  cfg.artCycle.playlist = artList.map(a => a.file);
+  saveLocal(); renderArtGrid();
+}
+
+// Kindle settings (font, bionic, always-on, orientation, lock-art fit) are sent only when you
+// tap them, one setting per request, so a layout Push never overrides them. quiet = only update
+// Studio's buttons (value came from the Kindle via Pull, or from a Mode): send nothing now.
+function sendKindleSetting(patch, label) {
+  nativeReq("POST", baseUrl() + "/api/state", patch, (code) => {
+    const dot = document.getElementById("conn-dot");
+    if (code === 200) { if (dot) dot.className = "dot ok"; toast("✓ Kindle: " + label); }
+    else { if (dot) dot.className = "dot err"; toast("✕ Kindle not reached: " + label + " saved on phone only"); }
+  });
+}
+function showAlwaysOn() { document.getElementById("always-btn").textContent = "Always-On: " + (cfg.alwaysOn ? "ON" : "OFF"); }
+function showBionic() { document.getElementById("bionic-btn").textContent = "ADHD Bionic: " + (cfg.bionicMode ? "ON" : "OFF"); }
+function showFit() { document.getElementById("fit-chip").textContent = "Lock Art: " + (cfg.artScaleMode === "fill" ? "Fill" : "Fit"); }
+
+function setFont(f, quiet) {
+  cfg.fontFamily = f; saveLocal();
+  ["dyslexic","sans","serif","mono"].forEach(k => document.getElementById("f-"+k).classList.toggle("active", k === f));
+  if (!quiet) sendKindleSetting({ fontFamily: f }, "Font " + f);
+}
+function toggleBionic() {
+  cfg.bionicMode = !cfg.bionicMode; saveLocal(); showBionic();
+  sendKindleSetting({ bionicMode: cfg.bionicMode }, "ADHD Bionic " + (cfg.bionicMode ? "ON" : "OFF"));
+}
+function toggleAlwaysOn() {
+  cfg.alwaysOn = !cfg.alwaysOn; if (cfg.pendingKindle) delete cfg.pendingKindle.alwaysOn; saveLocal(); showAlwaysOn();
+  sendKindleSetting({ alwaysOn: cfg.alwaysOn }, "Always-On " + (cfg.alwaysOn ? "ON" : "OFF"));
+}
+function playRadio(url, name) {
+  toast("📻 Starting " + name + " on Kindle...");
+  nativeReq("POST", baseUrl() + "/api/radio/play", { url: url, name: name }, (code) => {
+    toast(code === 200 ? ("▶ Playing " + name) : "✕ Kindle unreachable");
+  });
+}
+function stopRadio() {
+  nativeReq("POST", baseUrl() + "/api/radio/stop", {}, () => toast("■ Radio Stopped"));
+}
+function playCustomRadio() {
+  const u = (document.getElementById("custom-radio-url").value || "").trim();
+  if (u) playRadio(u, "Custom Station");
+}
+function toggleShelfProps() {
+  if (!cfg.shelfProps) cfg.shelfProps = { enabled: true, season: "auto" };
+  cfg.shelfProps.enabled = !cfg.shelfProps.enabled; saveLocal();
+  document.getElementById("shelf-toggle").textContent = "Shelf Props: " + (cfg.shelfProps.enabled ? "ON" : "OFF");
+  toast("Shelf Props: " + (cfg.shelfProps.enabled ? "ON" : "OFF"));
+}
+function setShelfSeason(s) {
+  if (!cfg.shelfProps) cfg.shelfProps = { enabled: true, season: "auto" };
+  cfg.shelfProps.season = s; cfg.shelfProps.enabled = true; saveLocal();
+  ["universal","auto","western","uttarayan","diwali","monsoon","winter","plant"].forEach(k => {
+    const el = document.getElementById("sp-"+k);
+    if (el) el.classList.toggle("active", k === s);
+  });
+  document.getElementById("shelf-toggle").textContent = "Shelf Props: ON";
+  toast("Shelf Season: " + s);
+}
+function renderPrios() {
+  const list = cfg.topPriorities || [];
+  const el = document.getElementById("prio-list");
+  if (!el) return;
+  el.innerHTML = list.length ? list.map((p, i) =>
+    '<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:#FFF;border:1px solid var(--line);border-radius:12px;margin-bottom:6px;">' +
+      '<span onclick="togglePrio(' + i + ')" style="font-size:13px;font-weight:600;flex:1;' + (p.done ? 'text-decoration:line-through;opacity:0.55;' : '') + '">' + (p.done ? '☑ ' : '☐ ') + p.text + '</span>' +
+      '<button class="btn" style="padding:4px 9px;font-size:11px;" onclick="delPrio(' + i + ')">✕</button>' +
+    '</div>'
+  ).join("") : '<div style="font-size:12px;color:var(--muted);">No priorities yet — add one above and tap Push.</div>';
+}
+function addPrio() {
+  const inp = document.getElementById("prio-input");
+  const txt = (inp.value || "").trim();
+  if (!txt) return;
+  if (!cfg.topPriorities) cfg.topPriorities = [];
+  cfg.topPriorities.unshift({ text: txt, done: false });
+  inp.value = "";
+  saveLocal(); renderPrios(); toast("✓ Priority added — tap Push");
+}
+function togglePrio(i) {
+  cfg.topPriorities[i].done = !cfg.topPriorities[i].done;
+  saveLocal(); renderPrios();
+}
+function delPrio(i) {
+  cfg.topPriorities.splice(i, 1);
+  saveLocal(); renderPrios();
+}
+function setOrient(o, quiet) {
+  cfg.orientation = o;
+  if (!quiet && cfg.pendingKindle) delete cfg.pendingKindle.orientation;
+  saveLocal();
+  ["P","R","L"].forEach(k => document.getElementById("rot-"+k).classList.remove("active"));
+  document.getElementById(o === "L" ? "rot-R" : o === "L2" ? "rot-L" : "rot-P").classList.add("active");
+  previewLand = (o !== "P");
+  document.getElementById("kindle-bezel").classList.toggle("land", previewLand);
+  renderCanvas();
+  if (!quiet) sendKindleSetting({ orientation: o }, o === "P" ? "Portrait" : o === "L" ? "Landscape Right" : "Landscape Left");
+}
+function toggleFitMode() {
+  cfg.artScaleMode = (cfg.artScaleMode === "fill") ? "fit" : "fill"; saveLocal(); showFit();
+  sendKindleSetting({ artScaleMode: cfg.artScaleMode }, "Lock Art " + (cfg.artScaleMode === "fill" ? "Fill" : "Fit"));
+}
+// Pull: show the Kindle's own settings on Studio's buttons without sending anything back.
+function applyKindleSettings(s) {
+  if (["dyslexic","sans","serif","mono"].indexOf(s.fontFamily) >= 0) setFont(s.fontFamily, true);
+  if (s.orientation === "P" || s.orientation === "L" || s.orientation === "L2") setOrient(s.orientation, true);
+  if (typeof s.alwaysOn === "boolean") { cfg.alwaysOn = s.alwaysOn; showAlwaysOn(); }
+  if (typeof s.bionicMode === "boolean") { cfg.bionicMode = s.bionicMode; showBionic(); }
+  if (s.artScaleMode === "fit" || s.artScaleMode === "fill") { cfg.artScaleMode = s.artScaleMode; showFit(); }
+  delete cfg.pendingKindle; // the buttons now show the Kindle's real values
+  saveLocal();
+}
+
+function baseUrl() {
+  const ip = (document.getElementById("kindle-ip").value || cfg.kindleIp || "").trim();
+  if (cfg.kindleIp !== ip) { ctrlSession.epoch = ""; ctrlSession.reader = null; }
+  cfg.kindleIp = ip; saveLocal();
+  return "http://" + ip + ":47840";
+}
+
+// Permanent link: the Kindle's random pairing ID (from /api/ping) is remembered as
+// cfg.kindleId. Ping on a typed address is the explicit (re)link; launch and Scan only
+// accept the linked Kindle and follow it to a new address on the same Wi-Fi.
+function kindleIdFrom(code, txt) {
+  if (code !== 200) return "";
+  try { const d = JSON.parse(txt); return (typeof d.id === "string" && /^[0-9a-f]{16}$/.test(d.id)) ? d.id : ""; }
+  catch (e) { return ""; }
+}
+
+function pingKindle() {
+  toast("Pinging Kindle...");
+  nativeReq("GET", baseUrl() + "/api/ping", null, (code, txt) => {
+    const dot = document.getElementById("conn-dot");
+    if (code === 200) {
+      const id = kindleIdFrom(code, txt);
+      dot.className = "dot ok";
+      if (id && id !== cfg.kindleId) { cfg.kindleId = id; saveLocal(); toast("✓ Linked to this Kindle (…" + id.slice(-4) + ")"); }
+      else toast("✓ Kindle Connected");
+      loadKindleArtworks();
+    }
+    else { dot.className = "dot err"; toast("✕ Kindle Offline — check Wi-Fi/Hotspot"); }
+  });
+}
+
+function discoverKindle(quiet) {
+  const bridge = window.AndroidBridge;
+  if (!bridge || !(bridge.findLinkedKindle || bridge.discoverKindle)) { if (!quiet) toast("Run on Android phone to auto-scan"); return; }
+  if (!quiet) toast(cfg.kindleId ? "Looking for your linked Kindle..." : "Listening for Kindle on Wi-Fi...");
+  const id = "cb" + (++cbSeq);
+  cbs[id] = (code, value) => {
+    const parts = String(value || "").split("|"), ip = parts[0], kid = parts[1] || "";
+    const dot = document.getElementById("conn-dot");
+    if (code === 200 && ip) {
+      const moved = ip !== cfg.kindleIp;
+      cfg.kindleIp = ip; if (kid) cfg.kindleId = kid;
+      document.getElementById("kindle-ip").value = ip;
+      saveLocal(); dot.className = "dot ok";
+      toast(moved ? "✓ Linked Kindle found at " + ip : "✓ Kindle Connected");
+      loadKindleArtworks();
+    } else if (code !== 409) {
+      dot.className = "dot err";
+      toast(code === 412 ? "✕ Phone isn't a Wi-Fi client (hotspot?) — enter the Kindle IP and Ping"
+        : code === 404 ? (cfg.kindleId ? "✕ Linked Kindle not found on this Wi-Fi" : "✕ No Kindle found on this Wi-Fi — enter its IP and Ping")
+        : "✕ Scan error (" + code + ")");
+    }
+  };
+  if (bridge.findLinkedKindle) bridge.findLinkedKindle(id, cfg.kindleIp || "", cfg.kindleId || "");
+  else bridge.discoverKindle(id, cfg.kindleIp || "");
+}
+
+function loadKindleArtworks() {
+  nativeReq("GET", baseUrl() + "/api/artworks", null, (code, txt) => {
+    if (code === 200) {
+      try {
+        const d = JSON.parse(txt);
+        if (d.artworks && d.artworks.length) { artList = d.artworks; renderArtGrid(); }
+      } catch(e) {}
+    }
+  });
+}
+
+function pullFromKindle() {
+  nativeReq("GET", baseUrl() + "/api/state", null, (code, txt) => {
+    if (code === 200) {
+      try {
+        const s = JSON.parse(txt);
+        if (s.layoutSchema && s.layoutSchema.slots) {
+          cfg.preset = s.layoutSchema.preset || cfg.preset;
+          cfg.barPos = s.layoutSchema.barPos || cfg.barPos;
+          cfg.slots = s.layoutSchema.slots;
+        }
+        if (s.artCycle) cfg.artCycle = s.artCycle;
+        applyKindleSettings(s);
+        saveLocal(); renderCanvas(); toast("✓ Pulled Kindle Layout");
+      } catch(e) { toast("Parse error"); }
+    } else toast("✕ Could not reach Kindle");
+  });
+}
+
+// Alarm sound: the Kindle has no speaker, so each switched-on Kindle alarm is handed to this
+// phone's Clock app, which rings it with the phone's own alarm sound. The Kindle rings every
+// switched-on alarm every day, so the phone copy repeats daily. The label stays the same on
+// every copy so Clock apps that match existing alarms do not add a duplicate.
+function kindleAlarmsFrom(txt) {
+  let s; try { s = JSON.parse(txt); } catch (e) { return null; }
+  if (!s || !Array.isArray(s.alarms)) return [];
+  return s.alarms.filter(a => a && a.on === true).map(a => ({
+    hour: Number(a.hour), min: Number(a.min),
+    label: "SushiPad: " + String(a.label || "Alarm").slice(0, 40)
+  })).filter(a => Number.isInteger(a.hour) && a.hour >= 0 && a.hour <= 23 &&
+                  Number.isInteger(a.min) && a.min >= 0 && a.min <= 59);
+}
+
+function copyAlarmsToPhone() {
+  if (!(window.AndroidBridge && window.AndroidBridge.setPhoneAlarm)) { toast("Open SushiPad Studio on the phone to set phone alarms"); return; }
+  nativeReq("GET", baseUrl() + "/api/state", null, (code, txt) => {
+    if (code !== 200) { toast("✕ Could not reach Kindle"); return; }
+    const list = kindleAlarmsFrom(txt);
+    if (list === null) { toast("Parse error"); return; }
+    if (!list.length) { toast("No Kindle alarm is switched on"); return; }
+    let i = 0, ok = 0, noClock = false;
+    const next = () => {
+      if (i >= list.length) {
+        if (noClock) toast("✕ No Clock app on this phone accepts alarms");
+        else if (ok === list.length) toast("✓ " + ok + " alarm" + (ok > 1 ? "s" : "") + " set on this phone");
+        else toast("Set " + ok + " of " + list.length + " phone alarms");
+        return;
+      }
+      const a = list[i++];
+      const id = "cb" + (++cbSeq);
+      cbs[id] = (c) => {
+        if (c === 200) ok++;
+        else if (c === 404) { noClock = true; i = list.length; }
+        setTimeout(next, 800);
+      };
+      window.AndroidBridge.setPhoneAlarm(id, a.hour, a.min, a.label, true);
+    };
+    next();
+  });
+}
+
+function openPhoneAlarms() {
+  if (window.AndroidBridge && window.AndroidBridge.showPhoneAlarms) window.AndroidBridge.showPhoneAlarms();
+  else toast("Open SushiPad Studio on the phone to see phone alarms");
+}
+
+const KINDLE_CARDS = ["book","folio","calendar","weather","alarm"];
+const KINDLE_PRESETS = { bento5:5, focus4:4, writer:4, hero3:3, bedside:3, min2:2, poster1:1 };
+let ctrlSession = { deviceId: cfg.kindleId || "", epoch: "", capabilities: {}, reader: null };
+let volKeysOn = false;
+let readingPollTimer = null;
+
+function setPushStatus(msg, isOk) {
+  const el = document.getElementById("push-status");
+  if (!el) return;
+  el.textContent = msg;
+  el.style.borderColor = isOk === true ? "#34C759" : (isOk === false ? "#FF3B30" : "#e5e5ea");
+}
+
+function keepReadingLinkWarm() {
+  const bridge = window.AndroidBridge;
+  if (document.hidden || document.getElementById("tab-reading").classList.contains("hidden") ||
+      !bridge || !bridge.readingForeground || !bridge.readingForeground() ||
+      !cfg.kindleId || !ctrlSession.epoch || !ctrlSession.reader || ctrlSession.reader.view !== "reader") return;
+  nativeReq("POST", baseUrl() + "/api/control/phone", { deviceId: ctrlSession.deviceId, epoch: ctrlSession.epoch }, (code) => {
+    if (code === 409) { ctrlSession.epoch = ""; ctrlSession.reader = null; }
+  });
+}
+
+function hapticPress() {
+  try { if (window.AndroidBridge && window.AndroidBridge.hapticPress) window.AndroidBridge.hapticPress(); } catch(e) {}
+}
+
+function hapticSuccess() {
+  if (window.AndroidBridge && window.AndroidBridge.hapticTick) {
+    try { window.AndroidBridge.hapticTick(); } catch (e) {}
+  }
+}
+
+function syncVolumeKeyBridge(enabled) {
+  if (window.AndroidBridge && window.AndroidBridge.setVolumePageTurns) {
+    try { window.AndroidBridge.setVolumePageTurns(!!enabled); } catch (e) {}
+  }
+}
+
+function toggleVolumeTurns() {
+  volKeysOn = !volKeysOn;
+  const btn = document.getElementById("rd-vol-btn");
+  if (btn) { btn.textContent = "Vol Keys: " + (volKeysOn ? "ON" : "OFF"); btn.classList.toggle("active", volKeysOn); }
+  syncVolumeKeyBridge(volKeysOn && !document.getElementById("tab-reading").classList.contains("hidden"));
+}
+
+window.__onVolumeKey = function(dir) {
+  if (!volKeysOn || document.getElementById("tab-reading").classList.contains("hidden")) return;
+  sendReadingCmd(dir === "prev" ? "prev" : "next");
+};
+
+function sanitizeKindleSlots(preset, rawSlots) {
+  const count = KINDLE_PRESETS[preset] || 5;
+  const out = [];
+  for (const s of (rawSlots || [])) {
+    if (KINDLE_CARDS.includes(s) && !out.includes(s)) out.push(s);
+    if (out.length === count) break;
+  }
+  for (const c of KINDLE_CARDS) {
+    if (out.length >= count) break;
+    if (!out.includes(c)) out.push(c);
+  }
+  return out;
+}
+
+function fetchControlStatus(cb, target) {
+  nativeReq("GET", (target || baseUrl()) + "/api/control/status", null, (code, txt) => {
+    if (code !== 200) { cb(false, null, code); return; }
+    try {
+      const st = JSON.parse(txt);
+      if (!st || st.protocol !== 2 || !/^[0-9a-f]{16}$/.test(st.id || "") || typeof st.epoch !== "string" || !st.epoch) { cb(false, { error: "This address did not return a valid SushiPad control status" }, 422); return; }
+      if (st.id) {
+        if (cfg.kindleId && st.id !== cfg.kindleId) { cb(false, { error: "Different Kindle answered (" + st.id + ")" }, 409); return; }
+        cfg.kindleId = st.id;
+        ctrlSession.deviceId = st.id;
+        ctrlSession.epoch = st.epoch || "";
+        ctrlSession.capabilities = st.capabilities || {};
+        ctrlSession.reader = st.reader || null;
+        saveLocal();
+      }
+      cb(true, st, 200);
+    } catch (e) { cb(false, null, 500); }
+  });
+}
+
+function pushToKindle() {
+  if (!cfg.kindleId) { setPushStatus("Link your Kindle in Settings before pushing.", false); toast("Link your Kindle in Settings first."); return; }
+  const target = baseUrl();
+  const pairedId = cfg.kindleId;
+  cfg.focusNote = document.getElementById("focus-note").value || cfg.focusNote;
+  const preset = KINDLE_PRESETS[cfg.preset] ? cfg.preset : "bento5";
+  const slots = sanitizeKindleSlots(preset, cfg.slots);
+  cfg.preset = preset;
+  for (let i = 0; i < slots.length; i++) cfg.slots[i] = slots[i];
+  saveLocal();
+  if (window.AndroidBridge && window.AndroidBridge.getPhoneStats) {
+    try { phoneStats = JSON.parse(window.AndroidBridge.getPhoneStats()); } catch(e) {}
+  }
+  const fill = document.getElementById("push-fill");
+  const lbl = document.getElementById("push-lbl");
+  const dot = document.getElementById("conn-dot");
+  if (fill) fill.style.width = "25%";
+  if (lbl) lbl.textContent = "Check";
+  setPushStatus("Checking paired Kindle connection...", null);
+
+  fetchControlStatus((ok, st, code) => {
+    if (!ok || !st) {
+      if (dot) dot.className = "dot err";
+      if (fill) fill.style.width = "0%";
+      if (lbl) lbl.textContent = "Retry";
+      const msg = (st && st.error) ? st.error : "Kindle unreachable — check Wi-Fi or enter IP in Settings";
+      setPushStatus("✕ " + msg, false);
+      toast("✕ " + msg);
+      return;
+    }
+    if (dot) dot.className = "dot ok";
+    const revision = "ph-" + Date.now() + "-" + Math.random().toString(36).slice(2,8);
+    const schema = {
+      preset: preset,
+      barPos: cfg.barPos || "bottom",
+      radius: cfg.radius || "apple",
+      border: cfg.border || "crisp",
+      gap: cfg.gap || "balanced",
+      theme: cfg.theme || "paper",
+      slots: slots
+    };
+    if (fill) fill.style.width = "55%";
+    if (lbl) lbl.textContent = "Saving";
+    setPushStatus("Sending " + preset + " (" + slots.join(", ") + ") to Kindle...", null);
+
+    nativeReq("POST", target + "/api/layout", {
+      deviceId: pairedId,
+      epoch: st.epoch,
+      revision: revision,
+      showHome: true,
+      schema: schema
+    }, (pCode, pTxt) => {
+      let pRes = {};
+      try { pRes = JSON.parse(pTxt || "{}"); } catch (e) {}
+      const ack = (pCode === 202 || pCode === 200) && pRes.persisted === true && pRes.revision === revision;
+      const uncertain = pCode === -2 || pCode === 0 || ((pCode === 202 || pCode === 200) && !ack);
+      let saved = ack;
+      if (!ack && !uncertain) {
+        if (fill) fill.style.width = "0%";
+        if (lbl) lbl.textContent = "Retry";
+        const errMsg = pCode === -1 ? "Not sent: Kindle connection failed" :
+          (pRes.error || ("Kindle rejected layout (HTTP " + pCode + ")"));
+        setPushStatus(errMsg, false);
+        toast(errMsg);
+        return;
+      }
+      if (ack) {
+        const meta = { focusNote: cfg.focusNote, topPriorities: cfg.topPriorities || [], artCycle: cfg.artCycle, phoneBridge: phoneStats };
+        nativeReq("POST", target + "/api/state", meta, () => {});
+      }
+      if (fill) fill.style.width = "80%";
+      if (lbl) lbl.textContent = "Verify";
+      setPushStatus(saved ? "Saved on Kindle - waiting for Home render..." : "Not confirmed - checking Kindle without sending again...", null);
+
+      let tries = 0;
+      const pollApplied = () => {
+        tries++;
+        fetchControlStatus((ok2, st2) => {
+          const current = ok2 && st2 && st2.id === pairedId && st2.layout;
+          if (current && current.revision === revision && current.persisted === true) saved = true;
+          const rend = saved && current && current.revision === revision && current.rendered;
+          if (rend && rend.revision === revision) {
+            if (rend.status === "applied") {
+              if (fill) fill.style.width = "100%";
+              if (lbl) lbl.textContent = "Applied!";
+              hapticSuccess();
+              setPushStatus("✓ Verified on Kindle Home: " + preset + " (" + (rend.orientation || "?") + ")", true);
+              toast("✓ Applied on Kindle Home!");
+              setTimeout(() => { if (lbl) lbl.textContent = "Push"; }, 2400);
+              return;
+            }
+            if (fill) fill.style.width = "0%";
+            if (lbl) lbl.textContent = "Retry";
+            setPushStatus("Saved on Kindle, but Home did not render it: " + (rend.reason || "unknown"), false);
+            toast("Layout saved, not rendered: " + (rend.reason || "check Kindle"));
+            return;
+          }
+          if (tries < 15) setTimeout(pollApplied, 1000);
+          else {
+            if (fill) fill.style.width = "0%";
+            if (lbl) lbl.textContent = saved ? "Saved" : "Check";
+            const remaining = saved ? "Saved on Kindle - wake Kindle Home to confirm rendering." : "Not confirmed - Kindle did not report this layout revision.";
+            setPushStatus(remaining, null);
+            toast(remaining);
+          }
+        }, target);
+      };
+      setTimeout(pollApplied, 350);
+    });
+  }, target);
+}
+
+function setReadingView(mode, remember) {
+  const simple=mode==="simple";
+  document.getElementById("rd-simple-panel").classList.toggle("hidden", !simple);
+  document.getElementById("rd-full-panel").classList.toggle("hidden", simple);
+  ["simple","full"].forEach(k=>{
+    const el=document.getElementById("rd-view-"+k), on=(k==="simple")===simple;
+    el.classList.toggle("active",on); el.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  if(remember!==false){cfg.readingView=simple?"simple":"full";saveLocal();}
+}
+function simpleAutoAction() {
+  const r=ctrlSession.reader;
+  if(r && r.view==="reader") sendReadingCmd(r.autoScroll && r.autoScroll.state==="running" ? "auto-pause" : "auto-start");
+}
+function renderSimpleRemote(r,caps,connected) {
+  const on=!!(r && r.view==="reader"), running=!!(on && r.autoScroll && r.autoScroll.state==="running");
+  document.getElementById("rd-simple-title").textContent=on?(r.title || "Reading"):"Reading Remote";
+  document.getElementById("rd-simple-status").textContent=on?("Page "+r.page+" of "+r.totalPages+" | "+(running?"Auto-scroll on":"Auto-scroll paused")):(connected?"Open a book on your Kindle.":"Kindle unreachable.");
+  for(const key of ["prev","auto","next"])document.getElementById("rd-simple-"+key).disabled=!on;
+  const autoButton=document.getElementById("rd-simple-auto");
+  autoButton.innerHTML=running?"<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 24 24\"><path d=\"M9 5v14 M15 5v14\"/></svg>":"<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 24 24\"><path d=\"M8 5l12 7-12 7z\"/></svg>";
+  autoButton.setAttribute("aria-label",running?"Pause auto-scroll":"Start auto-scroll");
+  const bookmark=document.getElementById("rd-simple-bookmark");
+  bookmark.classList.toggle("hidden",!caps.remoteBookmark);
+  bookmark.disabled=!on || !caps.remoteBookmark || r.bookmarked===true;
+  const marked=on && r.bookmarked===true;
+  bookmark.innerHTML=marked?"<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 24 24\"><path d=\"M6 4h12v16l-6-4-6 4z M9 10l2 2 4-4\"/></svg>":"<svg aria-hidden=\"true\" focusable=\"false\" viewBox=\"0 0 24 24\"><path d=\"M6 4h12v16l-6-4-6 4z M12 7v5 M9.5 9.5h5\"/></svg>";
+  bookmark.setAttribute("aria-label",marked?"Bookmarked":"Add bookmark");
+}
+function renderReadingUI(st) {
+  const r = st && st.reader && typeof st.reader === "object" ? st.reader : null;
+  const caps = (st && st.capabilities) || {};
+  renderSimpleRemote(r,caps,!!st);
+  const titleEl = document.getElementById("rd-book-title");
+  const lineEl = document.getElementById("rd-status-line");
+  if (!r || r.view !== "reader") {
+    if (titleEl) titleEl.textContent = "Live Reading Remote";
+    if (lineEl) lineEl.textContent = st ? ("Kindle is on " + ((r && r.view) || "Home") + " — open a book to control reading.") : "Kindle unreachable.";
+    return;
+  }
+  if (titleEl) titleEl.textContent = r.title || r.book || "Reading";
+  if (lineEl) lineEl.textContent = "Page " + r.page + "/" + r.totalPages + " (" + r.pct + "%) · " + (r.orientation === "L" ? "Landscape" : "Portrait");
+  const ap = r.appearance || {};
+  const setAct = (id, on) => { const el = document.getElementById(id); if (el) el.classList.toggle("active", !!on); };
+  setAct("rd-thm-paper", ap.readerTheme !== "dark");
+  setAct("rd-thm-dark", ap.readerTheme === "dark");
+  setAct("rd-lay-full", ap.readerFull !== false);
+  setAct("rd-lay-classic", ap.readerFull === false);
+  const texBtn = document.getElementById("rd-tex-btn");
+  if (texBtn) { texBtn.textContent = "Texture: " + (ap.readerTexture ? "ON" : "OFF"); texBtn.classList.toggle("active", !!ap.readerTexture); }
+  document.getElementById("rd-auto-mode").classList.toggle("hidden", !ctrlSession.capabilities.autoScrollModes);
+  const lineMode = !!(r.autoScroll && r.autoScroll.mode === "line");
+  document.getElementById("rd-auto-line").classList.toggle("active", lineMode);
+  document.getElementById("rd-auto-page").classList.toggle("active", !lineMode);
+  const autoBadge = document.getElementById("rd-auto-badge");
+  if (autoBadge && r.autoScroll) autoBadge.textContent = String(r.autoScroll.state || "off").toUpperCase();
+  const wpmSlider = document.getElementById("rd-wpm-slider");
+  if (wpmSlider && r.autoScroll && r.autoScroll.wpm) {
+    wpmSlider.value = r.autoScroll.wpm;
+    document.getElementById("rd-wpm-lbl").textContent = r.autoScroll.wpm + " WPM";
+  }
+  const warmthRow = document.getElementById("rd-warmth-row");
+  if (warmthRow) warmthRow.classList.toggle("hidden", caps.warmth !== true);
+  const jumpEl = document.getElementById("rd-jump-slider");
+  if (jumpEl) { jumpEl.value = r.pct || 0; document.getElementById("rd-jump-lbl").textContent = (r.pct || 0) + "%"; }
+  const retBtn = document.getElementById("rd-return-btn");
+  if (retBtn) retBtn.disabled = !r.canReturn;
+  const chSel = document.getElementById("rd-chapter-sel");
+  if (chSel && Array.isArray(r.chapters)) {
+    const prevVal = chSel.value;
+    chSel.innerHTML = r.chapters.map(c => '<option value="' + c.index + '">' + c.title + ' (p.' + c.page + ')</option>').join("");
+    if (prevVal) chSel.value = prevVal;
+  }
+  const recRow = document.getElementById("rd-recent-row");
+  if (recRow && Array.isArray(r.recent)) {
+    recRow.innerHTML = r.recent.map((sp, idx) => '<button class="chip" onclick="sendReadingCmd(\'recent\',' + idx + ')">p.' + sp.page + ' (' + sp.pct + '%)</button>').join("");
+  }
+}
+
+function refreshReadingStatus(cb) {
+  fetchControlStatus((ok, st) => {
+    if (ok && st) renderReadingUI(st);
+    else { ctrlSession.epoch = ""; ctrlSession.reader = null; renderReadingUI(null); }
+    if (cb) cb(ok, st);
+  });
+}
+
+let readingQueue = [], readingBusy = false;
+function readingTarget() { return baseUrl() + "|" + cfg.kindleId; }
+function sendReadingCmd(action, value) {
+  if (readingQueue.length >= 4) { toast("Reading controls are catching up"); return; }
+  hapticPress();
+  readingQueue.push({action, value, target: readingTarget()});
+  drainReadingQueue();
+}
+function drainReadingQueue() {
+  if (readingBusy || !readingQueue.length) return;
+  const item = readingQueue.shift();
+  if (item.target !== readingTarget()) { readingQueue = []; return; }
+  readingBusy = true;
+  dispatchReadingCmd(item.action, item.value, (ok) => {
+    readingBusy = false;
+    if (!ok) readingQueue = [];
+    drainReadingQueue();
+  });
+}
+function dispatchReadingCmd(action, value, done) {
+  const sendNow = () => {
+    const r = ctrlSession.reader;
+    if (!r || r.view !== "reader") { toast("Open a book on the awake Kindle first"); done(false); return; }
+    const cmdId = "rc-" + Date.now() + "-" + Math.floor(Math.random() * 10000);
+    nativeReq("POST", baseUrl() + "/api/reading/command", {
+      deviceId: ctrlSession.deviceId,
+      epoch: ctrlSession.epoch,
+      commandId: cmdId,
+      session: r.session,
+      book: r.book,
+      action: action,
+      value: value
+    }, (code, txt) => {
+      let res = {};
+      try { res = JSON.parse(txt || "{}"); } catch (e) {}
+      if (code !== 202 && code !== 200) {
+        toast(res.error || "Command not accepted");
+        refreshReadingStatus();
+        done(false);
+        return;
+      }
+      let tries = 0;
+      const pollRes = () => {
+        tries++;
+        nativeReq("GET", baseUrl() + "/api/reading/result?id=" + encodeURIComponent(cmdId), null, (rc, rt) => {
+          let rr = {};
+          try { rr = JSON.parse(rt || "{}"); } catch (e) {}
+          if (rr.status === "applied") {
+            if (rr.actual) { ctrlSession.reader = rr.actual; renderReadingUI({ reader: rr.actual, capabilities: ctrlSession.capabilities }); }
+            hapticSuccess();
+            done(true);
+            return;
+          }
+          if (rr.status === "failed" || rr.status === "expired") {
+            toast(rr.error || ("Command " + rr.status));
+            refreshReadingStatus();
+            done(false);
+            return;
+          }
+          if (tries < 22 && rr.status !== "unknown") setTimeout(pollRes, 175);
+          else { toast("Change not confirmed on Kindle"); done(false); }
+        });
+      };
+      setTimeout(pollRes, 125);
+    });
+  };
+  if (!ctrlSession.epoch || !ctrlSession.reader) refreshReadingStatus((ok) => { if (ok) sendNow(); else done(false); });
+  else sendNow();
+}
+
+function sendAppearance(patch) { sendReadingCmd("appearance", patch); }
+function toggleReaderTexture() {
+  const cur = !!(ctrlSession.reader && ctrlSession.reader.appearance && ctrlSession.reader.appearance.readerTexture);
+  sendAppearance({ readerTexture: !cur });
+}
+function stepAppearance(key, delta, minV, maxV) {
+  const cur = (ctrlSession.reader && ctrlSession.reader.appearance && ctrlSession.reader.appearance[key]) || (key === "fontSize" ? 28 : 1.48);
+  const next = Math.max(minV, Math.min(maxV, Math.round((cur + delta) * 100) / 100));
+  const patch = {}; patch[key] = next;
+  sendAppearance(patch);
+}
+function jumpSelectedChapter() {
+  const sel = document.getElementById("rd-chapter-sel");
+  if (sel && sel.value !== "") sendReadingCmd("chapter", Number(sel.value));
+}
+
+// Init
+document.getElementById("kindle-ip").value = cfg.kindleIp || "";
+document.getElementById("focus-note").value = cfg.focusNote || "";
+document.getElementById("bar-pos-chip").textContent = "Icons: " + (cfg.barPos === "top" ? "Top" : "Bottom");
+document.getElementById("bionic-btn").textContent = "ADHD Bionic: " + (cfg.bionicMode ? "ON" : "OFF");
+document.getElementById("always-btn").textContent = "Always-On: " + (cfg.alwaysOn ? "ON" : "OFF");
+if (window.AndroidBridge && window.AndroidBridge.getPhoneStats) {
+  try {
+    phoneStats = JSON.parse(window.AndroidBridge.getPhoneStats());
+    document.getElementById("phone-stats").textContent =
+      phoneStats.model + " · Battery " + phoneStats.battery + "%" + (phoneStats.charging ? " ⚡" : "") + " · IP " + phoneStats.phoneIp;
+  } catch(e) {}
+}
+renderCats();
+renderCanvas();
+renderPrios();
+// Auto-detect Kindle in vicinity on launch
+setTimeout(() => {
+  if (!(document.getElementById("kindle-ip").value || cfg.kindleIp)) { discoverKindle(true); return; }
+  nativeReq("GET", baseUrl() + "/api/ping", null, (code, txt) => {
+    const id = kindleIdFrom(code, txt);
+    if (code === 200 && (!cfg.kindleId || !id || id === cfg.kindleId)) {
+      if (id && !cfg.kindleId) { cfg.kindleId = id; saveLocal(); }
+      document.getElementById("conn-dot").className = "dot ok"; loadKindleArtworks();
+    }
+    else discoverKindle(true);
+  });
+}, 400);
+</script>
+</body>
+</html>
+

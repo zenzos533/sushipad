@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<widget id="com.sushionaroll.kindlepad" version="2.1" viewmodes="application" xmlns="http://www.w3.org/ns/widgets"
+    xmlns:kindle="http://kindle.amazon.com/ns/widget-extensions">
+    <name xml:lang="en">SushiPad</name>
+    <description xml:lang="en">SushiPad OS Standalone Reader, Bento Dashboard, Folio &amp; Alarms</description>
+    <content src="index.html" />
+    <access origin="*" />
+    <kindle:permissions><kindle:permission name="local-port-access" /></kindle:permissions>
+    <kindle:chrome><kindle:asset key="configureSearchBar" value="none" /></kindle:chrome>
+    <feature name="http://kindle.amazon.com/apis" required="true">
+        <param name="appmgr" value="yes" /><param name="net" value="yes" />
+        <param name="gestures" value="yes" /><param name="chrome" value="yes" />
+        <param name="dev" value="yes" /><param name="messaging" value="yes" />
+        <param name="popup" value="yes" /><param name="bkgrnd" value="yes" />
+        <param name="localprefs" value="yes" /><param name="device" value="yes" />
+        <param name="winmgrUtils" value="yes" /><param name="bluetooth" value="yes" />
+    </feature>
+    <kindle:messaging>
+        <kindle:app name="com.lab126.pillow" value="yes" />
+        <kindle:app name="com.lab126.chromebar" value="yes" />
+        <kindle:app name="com.lab126.powerd" value="yes" />
+        <kindle:app name="com.lab126.btfd" value="yes" />
+    </kindle:messaging>
+    <kindle:network><kindle:asset key="enableCaching" value="false" /></kindle:network>
+    <kindle:resources><kindle:asset key="LocalStorageQuota" value="26214400" /></kindle:resources>
+    <kindle:settings>
+        <kindle:setting name="internetRequired" value="no" />
+        <kindle:setting name="saveContext" value="no" />
+        <kindle:setting name="disable-wua-features" value="yes" />
+    </kindle:settings>
+</widget>

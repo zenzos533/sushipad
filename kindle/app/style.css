@@ -1,0 +1,332 @@
+* {
+  -webkit-box-sizing: border-box;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  background: #EFEFED;
+  color: #111111;
+  font-family: "OpenDyslexic", "OpenDyslexic3", "Amazon Ember", -apple-system, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.28;
+}
+
+#app {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+/* Viewport-sized blocks avoid percentage table height and cell paint bugs. */
+.main-area { position: absolute; left: 18px; top: 12px; }
+.dock { position: absolute; left: 8px; right: 8px; width: auto; }
+
+.card {
+  width: 100%;
+  height: 100%;
+  background: #FFFFFF;
+  border: 2.5px solid #222222;
+  -webkit-border-radius: 22px;
+  border-radius: 22px;
+  -webkit-background-clip: padding-box;
+  background-clip: padding-box;
+  padding: 18px;
+  overflow: hidden;
+  position: relative;
+}
+
+.bento-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  /* Do not create a rounded overflow clip for an offset home card. Old
+     Mesquite can hit-test its contents while dropping the clipped paint.
+     Content needing truncation already has its own bounded inner element. */
+  overflow: visible;
+}
+
+.card-label {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #666662;
+  text-transform: uppercase;
+}
+
+body.landscape #card-weather .card-label,
+body.landscape #card-alarm .card-label { font-size: 14px; }
+body.landscape #card-weather .card-footer,
+body.landscape #card-alarm .card-footer { left: 14px; right: 14px; bottom: 12px; }
+
+/* Centered Table-Cell Bars (Zero baseline/float clipping on Mesquite WebKit) */
+.bar-tbl {
+  display: table;
+  width: 100%;
+  border-collapse: collapse;
+}
+.bar-tbl-fixed {
+  table-layout: fixed;
+}
+.bar-cell-l {
+  display: table-cell;
+  vertical-align: middle;
+  text-align: left;
+  overflow: hidden;
+}
+.bar-cell-r {
+  display: table-cell;
+  vertical-align: middle;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.card-footer {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 16px;
+}
+
+.book-cover-box {
+  position: absolute;
+  top: 54px;
+  bottom: 140px;
+  left: 20px;
+  right: 20px;
+  text-align: center;
+  overflow: hidden;
+}
+
+.book-cover-img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  -webkit-border-radius: 14px;
+  border-radius: 14px;
+  border: 3px solid #111111;
+}
+
+.folio-panel {
+  position: absolute;
+  top: 58px;
+  bottom: 74px;
+  left: 20px;
+  right: 20px;
+  background: #F4F4F0;
+  border: 2px solid #D4D4D0;
+  -webkit-border-radius: 18px;
+  border-radius: 18px;
+  padding: 16px;
+  overflow: hidden;
+}
+
+.btn {
+  display: inline-block;
+  border: 2.5px solid #111111;
+  background: #FFFFFF;
+  color: #111111;
+  -webkit-border-radius: 14px;
+  border-radius: 14px;
+  padding: 10px 16px;
+  font-size: 19px;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.15;
+  vertical-align: middle;
+}
+
+.btn-dark {
+  background: #111111;
+  color: #FFFFFF;
+}
+
+.btn-sm {
+  padding: 6px 12px;
+  font-size: 17px;
+  -webkit-border-radius: 10px;
+  border-radius: 10px;
+}
+
+.status-pill {
+  display: inline-block;
+  padding: 4px 12px;
+  -webkit-border-radius: 999px;
+  border-radius: 999px;
+  background: #111111;
+  color: #FFFFFF;
+  font-size: 16px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.pill-track {
+  width: 100%;
+  height: 10px;
+  background: #E2E2DE;
+  -webkit-border-radius: 999px;
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 7px 0;
+}
+
+.pill-fill {
+  height: 100%;
+  background: #111111;
+}
+
+.truncate {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cal-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: center;
+  margin-top: 8px;
+}
+
+.cal-table th {
+  font-size: 17px;
+  color: #777772;
+  padding-bottom: 8px;
+  border-bottom: 2px solid #E2E2DE;
+}
+
+.cal-table td {
+  padding: 10px 0;
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.cal-today {
+  display: inline-block;
+  width: 42px;
+  height: 42px;
+  line-height: 42px;
+  -webkit-border-radius: 21px;
+  border-radius: 21px;
+  background: #111111;
+  color: #FFFFFF;
+  font-weight: 700;
+}
+
+/* Bottom 5-Icon Centered Apple Dock */
+
+
+.dock-table {
+  width: 100%;
+  height: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 12px 0;
+}
+
+.dock-table td {
+  padding: 0;
+  vertical-align: middle;
+}
+
+.dock-btn {
+  display: table;
+  width: 100%;
+  height: 100%;
+  min-height: 62px;
+  background: #FFFFFF;
+  border: 3px solid #C8C8C4;
+  -webkit-border-radius: 20px;
+  border-radius: 20px;
+}
+
+.dock-btn-inner {
+  display: table-cell;
+  vertical-align: middle;
+  text-align: center;
+}
+
+.dock-btn.active {
+  border-color: #111111;
+  background: #F4F4F0;
+}
+
+.full-view {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+}
+
+.modal-overlay {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: #111111;
+  color: #FFFFFF;
+  padding: 48px;
+  z-index: 60;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.art-grid {
+  position: absolute;
+  top: 88px; bottom: 18px; left: 20px; right: 20px;
+  overflow-y: auto;
+}
+
+.art-tile {
+  display: inline-block;
+  width: 31%;
+  margin: 1%;
+  border: 2.5px solid #D4D4D0;
+  -webkit-border-radius: 16px;
+  border-radius: 16px;
+  padding: 10px;
+  background: #FFFFFF;
+  text-align: center;
+  vertical-align: top;
+}
+
+.art-tile img {
+  max-width: 100%;
+  max-height: 210px;
+  width: auto;
+  height: auto;
+  background: #F4F4F0;
+  -webkit-border-radius: 10px;
+  border-radius: 10px;
+  border: 1.5px solid #222222;
+}
+
+body.landscape .art-tile img {
+  max-height: 145px;
+}
+
+/* Universal E-Ink Visual Feedback (replaces missing haptic vibration) */
+.btn:active, .dock-btn:active {
+  background: #111111 !important;
+  color: #FFFFFF !important;
+  border-color: #111111 !important;
+}
+.kp-toast {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  margin-left: -230px;
+  width: 460px;
+  padding: 14px 22px;
+  border-radius: 999px;
+  background: #111111;
+  color: #FFFFFF;
+  border: 3px solid #FFFFFF;
+  font-size: 22px;
+  font-weight: 700;
+  text-align: center;
+  z-index: 95;
+  letter-spacing: 0.02em;
+}
